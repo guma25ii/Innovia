@@ -1,0 +1,11 @@
+.dashboardmain{
+    display: flex;
+    height: 100vh;
+}
+.maincontent{
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    padding: 2px;
+    gap: 2px;
+}

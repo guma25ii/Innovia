@@ -7,7 +7,7 @@ namespace Backend.Controllers;
 public class ResourceControllerController : ControllerBase
 {
     [HttpGet]
-    public IActionResult Get()
+    public async Task<IActionResult> GetAllResources()
     {
         return Ok();
     }

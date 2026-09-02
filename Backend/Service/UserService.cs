@@ -15,12 +15,12 @@ public class UserService
         _hasher = new PasswordHasher<User>();
     }
 
-    public async Task<UserCreatedOrLoggedIn> LoginUser(LoginUserDto user)
+    public async Task<LoginResponseDto> LoginUser(LoginUserDto user)
     {
-        User foundUser = await _repo.FindUserAsync(user.UserName);
+        User? foundUser = await _repo.FindUserAsync(user.UserName);
 
-        if (foundUser.PasswordHash == null)
-            throw new Exception("Password = to null ?????. panick if this happens");
+        if (foundUser == null || foundUser.PasswordHash == null)
+            throw new UnauthorizedAccessException("Invalid username or password");
 
         var correctPasword = _hasher.VerifyHashedPassword(
             foundUser,
@@ -28,12 +28,15 @@ public class UserService
             user.Password
         );
 
-        UserCreatedOrLoggedIn LoggedIn = new UserCreatedOrLoggedIn {
-            UserName = foundUser.UserName,
-            Succeded = true
-        };
+        if (correctPasword == PasswordVerificationResult.Failed)
+            throw new UnauthorizedAccessException("Invalid username or password");
 
-        return LoggedIn;
+        string token = _tokenService.CreateToken(foundUser);
+
+        return new LoginResponseDto {
+            UserName = foundUser.UserName!,
+            AccessToken = token
+        };
     }
 
     public async Task<UserCreatedOrLoggedIn> RegisterUser(CreateUserDto user)

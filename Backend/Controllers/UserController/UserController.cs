@@ -12,22 +12,38 @@ public class UserController : ControllerBase
 
     public UserController(UserService service) => _service = service;
 
-    [HttpGet("loggin")]
-    public async Task<IActionResult> Login([FromQuery] LoginUserDto user)
+    [HttpPost("login")]
+    public async Task<IActionResult> Login([FromBody] LoginUserDto user)
     {
-        UserCreatedOrLoggedIn answer = await _service.LoginUser(user);
-
-        if (answer.Succeded == true)
-            return Ok(answer.UserName);
-
-        throw new Exception("Unkown error logging in");
+        try
+        {
+            LoginResponseDto result = await _service.LoginUser(user);
+            return Ok(result);
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return Unauthorized("Invalid username or password");
+        }
     }
 
-    [HttpGet("register")]
-    public async Task<IActionResult> Register([FromQuery] CreateUserDto user)
+    [HttpPost("register")]
+    public async Task<IActionResult> Register([FromBody] CreateUserDto user)
     {
-        await _service.RegisterUser(user);
+        try
+        {
+            await _service.RegisterUser(user);
+        }
+        catch (ArgumentException)
+        {
+            return StatusCode(409, "Invalid username or password");
+        }
+        LoginUserDto login = new LoginUserDto {
+            UserName = user.UserName,
+            Password = user.Password!,
+        };
 
-        return Ok();
+        LoginResponseDto result = await _service.LoginUser(login);
+
+        return Ok(result);
     }
 }

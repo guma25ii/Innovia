@@ -6,13 +6,18 @@ namespace Backend.Controllers;
 [Route("api/[controller]")]
 public class UserController : ControllerBase
 {
+
+    private readonly UserService _service;
+
+    public ApiController(ApiService service) => _service = service;
+
     [HttpGet("loggin")]
-    public IActionResult Get([FromQuery] string username, string password)
+    public IActionResult Loggin([FromQuery] string username, string password)
     {
     }
 
     [HttpGet("register")]
-    public IActionResult Get([FromQuery] string email, string username, string password)
+    public IActionResult Register([FromQuery] string email, string username, string password)
     {
         data = _service.RegisterUser(email, username, password);
 

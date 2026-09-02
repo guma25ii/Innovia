@@ -18,7 +18,7 @@ public class UserController : ControllerBase
         UserCreatedOrLoggedIn answer = await _service.LoginUser(user);
 
         if (answer.Succeded == true)
-            return Ok(answer.Equals);
+            return Ok(answer.UserName);
 
         throw new Exception("Unkown error logging in");
     }

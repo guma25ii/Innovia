@@ -1,10 +1,10 @@
 import './App.css'
+import CalenderView from './views/CalenderView'
 
 function App() {
   return (
     <main>
-      <h1>Innovia</h1>
-      <p>Resursbokningssystem</p>
+      <CalenderView/>
     </main>
   )
 }

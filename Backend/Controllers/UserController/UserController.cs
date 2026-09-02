@@ -13,9 +13,14 @@ public class UserController : ControllerBase
     public UserController(UserService service) => _service = service;
 
     [HttpGet("loggin")]
-    public async Task<IActionResult> Login([FromQuery] string username, string password)
+    public async Task<IActionResult> Login([FromQuery] LoginUserDto user)
     {
-        return Ok();
+        UserCreatedOrLoggedIn answer = await _service.LoginUser(user);
+
+        if (answer.Succeded == true)
+            return Ok(answer.Equals);
+
+        throw new Exception("Unkown error logging in");
     }
 
     [HttpGet("register")]

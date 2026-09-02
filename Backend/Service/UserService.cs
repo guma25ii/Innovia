@@ -13,21 +13,34 @@ public class UserService
         _hasher = new PasswordHasher<User>();
     }
 
+    public async Task<UserCreatedOrLoggedIn> LoginUser(LoginUserDto user){
+	User foundUser = await _repo.FindUserAsync(user.UserName);
+
+	if (foundUser.PasswordHash == null)
+	    throw new Exception("Password = to null ?????. panick if this happens");
+
+	var correctPasword = _hasher.VerifyHashedPassword(
+		foundUser,
+		foundUser.PasswordHash,
+		user.Password
+	);
+    
+	UserCreatedOrLoggedIn LoggedIn = new UserCreatedOrLoggedIn{
+	    UserName = foundUser.UserName,
+	    Succeded = true
+	};
+
+	return LoggedIn;
+    }
+		
+
     public async Task<UserCreatedOrLoggedIn> RegisterUser(CreateUserDto user)
     {
 	if (user.Password == null)
 	    throw new Exception("Password cant be null");
 
-        bool userExists = await _repo.FindUserAsync(user.UserName);
-
-
-        if (userExists == true)
-            throw new ArgumentException("This user already exists");
-
-	bool emailExists = await _repo.FindUserAsync(user.Email);
-
-	if(emailExists == true)
-	    throw new ArgumentException("This email already exists");
+        if (await _repo.DoesUserExist(user.UserName, user.Email))
+	    throw new ArgumentException("Email or username already exists");
 
 	User createdUser = new User{
 	    Email = user.Email,

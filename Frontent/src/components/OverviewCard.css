@@ -11,19 +11,19 @@
 }
 
 .OverviewCardTitle{
-margin: 0;
-color: rgb(107, 106, 106);
-font-size: large;
-font-weight: 400;
+    margin: 0;
+    color: rgb(107, 106, 106);
+    font-size: large;
+    font-weight: 400;
 }
 .OverviewCardValue{
-margin: 0;
-color: black;
-font-size: xx-large;
-font-weight:bold;
+    margin: 0;
+    color: black;
+    font-size: xx-large;
+    font-weight:bold;
 }
 .OverviewCardSubtitle{
-margin: 0;
-color: grey;
-font-size: small;
+    margin: 0;
+    color: grey;
+    font-size: small;
 }

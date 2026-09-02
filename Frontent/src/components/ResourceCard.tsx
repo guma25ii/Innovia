@@ -1,15 +1,27 @@
 import './ResourceCard.css';
 
-type Available = "Available" | "Limited Space" | "Fully Booked"
+export type Available = "Available" | "Limited Space" | "Fully Booked"
 
 interface RecourceCardProps{
-    image: string,
-    title: string,
-    totalValue: number,
-    freeValue: number
-    available: Available
-
+  image: string,
+  title: string,
+  totalValue: number,
+  freeValue: number
+  available: Available
 }
+
+
+
+function getStatusClass(status: Available){
+  if(status === "Available") return "status-available"
+  if(status === "Limited Space") return "status-limited"
+  if(status === "Fully Booked") return "status-fullyBooked"
+  
+}
+
+
+
+
 export default function ResourceCard({image, title,  totalValue, freeValue, available}: RecourceCardProps) {
   return (
      <div className='ResourceCard'>
@@ -17,7 +29,7 @@ export default function ResourceCard({image, title,  totalValue, freeValue, avai
         <div className='CardContent'>
           <div className='CardHeader'>
             <h3 className='ResourceCardTitle'>{title}</h3>
-            <p className='ResourceCardAvailable'>{available}</p> 
+            <p className={`ResourceCardAvailable ${getStatusClass(available)}`}>{available}</p> 
           </div>
             <div className='CardStats'>
               <div className='StatGroup'>

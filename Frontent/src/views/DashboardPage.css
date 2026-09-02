@@ -6,17 +6,34 @@
     display: flex;
     flex-direction: column;
     flex: 1;
-    padding: 2px;
-    gap: 2px;
+    padding: 32px;
+    gap: 24px;
 }
 .OverviewCards{
     display: flex;
     flex-direction: row;
     gap: 50px;
-    
 }
 .RecourceCards{
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 20px;
+}
+.exploreresources{
+    flex: 1;
+}
+.mybookings {
+  width: 320px;
+  flex-shrink: 0;
+  background-color: white;
+  border-radius: 12px;
+  border: 1px solid rgb(229, 231, 235);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.contentRow{
+    display: flex;
+    gap: 32px;
 }

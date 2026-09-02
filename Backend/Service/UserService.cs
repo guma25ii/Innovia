@@ -14,15 +14,32 @@ public class UserService
         _hasher = new PasswordHasher<User>();
     }
 
-    public async Task<IActionResult> RegisterUser(string email, string username, string password)
+    public async Task<IActionResult> RegisterUser(CreateUserDto user)
     {
-        bool userExists = await _repo.FindUserAsync(username);
+	if (user.Password == null)
+	    throw new Exception("Password cant be null");
+
+        bool userExists = await _repo.FindUserAsync(user.UserName);
+
 
         if (userExists == true)
             throw new ArgumentException("This user already exists");
 
-        var hash = _hasher.HashPassword(User, password);
+	bool emailExists = await _repo.FindUserAsync(user.Email);
 
-        bool createUser = await _repo.CreateUser(email, username, password);
+	if(emailExists == true)
+	    throw new ArgumentException("This email already exists");
+
+	User createdUser = new User{
+	    Email = user.Email,
+	    UserName = user.UserName,
+	};
+
+        var hash = _hasher.HashPassword(createdUser, user.Password);
+	    
+	createdUser.PasswordHash = hash;
+
+        bool createUser = await _repo.CreateUser(createdUser);
     }
+
 }

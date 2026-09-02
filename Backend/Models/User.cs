@@ -4,8 +4,13 @@ namespace Backend.Models;
 
 public class User : IdentityUser
 {
-    public int Id { get; set; }
-    public string Name { get; set; } = string.Empty;
-    public string Email { get; set; } = string.Empty;
-    public string PasswordHash { get; set; } = string.Empty;
+    // NOTE: This class will be used for being able to save booking and have a list of previously saved bookings
 }
+
+public class CreateUserDto
+{
+    public string Email { get; set; } = "";
+    public string UserName { get; set; } = "";
+    public string? Password { get; set; }
+}
+

@@ -1,5 +1,4 @@
 using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.Mvc;
 using Backend.Repository;
 using Backend.Models;
 
@@ -14,7 +13,7 @@ public class UserService
         _hasher = new PasswordHasher<User>();
     }
 
-    public async Task<IActionResult> RegisterUser(CreateUserDto user)
+    public async Task<UserCreatedOrLoggedIn> RegisterUser(CreateUserDto user)
     {
 	if (user.Password == null)
 	    throw new Exception("Password cant be null");
@@ -39,7 +38,9 @@ public class UserService
 	    
 	createdUser.PasswordHash = hash;
 
-        bool createUser = await _repo.CreateUser(createdUser);
+        UserCreatedOrLoggedIn createUser = await _repo.CreateUser(createdUser);
+
+	return createUser;
     }
 
 }

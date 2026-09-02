@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Backend.Models;
 
 namespace Backend.Controllers;
 
@@ -9,18 +10,19 @@ public class UserController : ControllerBase
 
     private readonly UserService _service;
 
-    public ApiController(ApiService service) => _service = service;
+    public UserController(UserService service) => _service = service;
 
     [HttpGet("loggin")]
-    public IActionResult Loggin([FromQuery] string username, string password)
+    public async Task<IActionResult> Login([FromQuery] string username, string password)
     {
+        return Ok();
     }
 
     [HttpGet("register")]
-    public IActionResult Register([FromQuery] string email, string username, string password)
+    public async Task<IActionResult> Register([FromQuery] CreateUserDto user)
     {
-        data = _service.RegisterUser(email, username, password);
+        await _service.RegisterUser(user.Email, user.UserName, user.Password);
 
-
+        return Ok();
     }
 }

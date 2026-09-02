@@ -21,7 +21,7 @@ public class UserController : ControllerBase
     [HttpGet("register")]
     public async Task<IActionResult> Register([FromQuery] CreateUserDto user)
     {
-        await _service.RegisterUser(user.Email, user.UserName, user.Password);
+        await _service.RegisterUser(user);
 
         return Ok();
     }

@@ -1,0 +1,47 @@
+.ResourceCard{
+background-color: white;
+border-radius: 20px; 
+box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+overflow: hidden;
+}
+
+.ResourceCardImage{
+width: 100%;
+height: 160px;
+object-fit: cover;
+
+}
+.CardContent{
+padding: 16px;
+display: flex;
+flex-direction: column;
+}
+.CardHeader{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+
+}
+.ResourceCardTitle{
+
+}
+.ResourceCardAvailable{
+    padding: 4px 10 px;
+    border-radius: 9999px;
+    font-size: small;
+
+}
+.CardStats{
+    display: flex;
+    gap: 20px;
+
+}
+.StatGroup{
+
+}
+.StatLabel{
+
+}
+.ResourceCardFreeValue{
+
+}

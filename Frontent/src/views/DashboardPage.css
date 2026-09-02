@@ -9,3 +9,14 @@
     padding: 2px;
     gap: 2px;
 }
+.OverviewCards{
+    display: flex;
+    flex-direction: row;
+    gap: 50px;
+    
+}
+.RecourceCards{
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+}

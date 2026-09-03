@@ -13,11 +13,16 @@ import '@schedule-x/theme-default/dist/index.css'
 
 import './CallenderView.css'
 import { createEventModalPlugin } from "@schedule-x/event-modal";
+import BookingModal from "../components/BookingModal";
 
 export default function CalenderView(){
     const eventsService = useState(() => createEventsServicePlugin())[0]
     
     const eventModal = createEventModalPlugin()
+
+    const customComponents = {
+        eventModal: BookingModal
+    }
 
     const calendar = useCalendarApp({
         isDark: false,
@@ -75,7 +80,9 @@ export default function CalenderView(){
 
     return(
         <div>
-            <ScheduleXCalendar calendarApp={calendar} />
+            <ScheduleXCalendar 
+            calendarApp={calendar} 
+            customComponents={customComponents} />
         </div>
     )
 }

@@ -1,14 +1,75 @@
+using Backend.Data;
+using Backend.Dto;
+using Backend.Models;
+using Backend.Services;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Backend.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-public class BookingControllerController : ControllerBase
+public class BookingController(AppDbContext db, IBookingNotifier notifier) : ControllerBase
 {
-    [HttpGet]
-    public IActionResult Get()
+
+    private readonly AppDbContext _db = db;
+    private readonly IBookingNotifier _notifier = notifier;
+
+
+  [HttpGet("{id}")]
+    public async Task<IActionResult> GetMyBookings(int id)
     {
-        return Ok();
+
+        var booking = await _db.Bookings.FindAsync(id);
+        if (booking is null) return NotFound();
+        return Ok(booking);
     }
+
+    [HttpPost]
+    public async Task<IActionResult> CreateBooking([FromBody] CreateBookingDto dto)
+    {
+
+        var resource = await _db.Resources.FindAsync(dto.ResourceId);
+        if (resource is null) return NotFound();
+
+        var booking = new Booking
+        {
+            UserId = dto.UserId,
+            ResourceId = dto.ResourceId,
+            Date = dto.Date,
+            StartTime = dto.StartTime,
+            EndTime = dto.EndTime
+        };
+        _db.Bookings.Add(booking);
+        await _db.SaveChangesAsync();
+        await _notifier.BookingCreated(ToDto(booking, resource.Name));
+
+        return Ok(booking);
+    }
+
+    [HttpDelete("{id}")]
+    public async Task<IActionResult> CancelBooking(int id)
+    {
+        var booking = await _db.Bookings.FindAsync(id);
+        if (booking is null) return NotFound();
+
+        _db.Bookings.Remove(booking);
+        await _db.SaveChangesAsync();
+
+        var resource = await _db.Resources.FindAsync(booking.ResourceId);
+        await _notifier.BookingCancelled(ToDto(booking, resource?.Name ?? ""));
+
+        return NoContent();
+    }
+
+  private static BookingDto ToDto(Booking b, string resourceName) => new()
+    {
+        Id = b.Id,
+        ResourceId = b.ResourceId,
+        UserId = b.UserId,
+        ResourceName = resourceName,
+        Date = b.Date,
+        StartTime = b.StartTime,
+        EndTime = b.EndTime,
+    };
+
 }

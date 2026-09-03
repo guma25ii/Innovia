@@ -8,5 +8,5 @@ public class Booking
   public int Date { get; set; }
   public int StartTime { get; set;  }
   public int EndTime { get; set;  }
-  
+  public string ResourceName { get; set; } = string.Empty;
 }

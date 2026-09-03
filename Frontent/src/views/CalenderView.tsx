@@ -8,27 +8,47 @@ import {
   createViewMonthAgenda,
   createViewMonthGrid,
   createViewWeek,
+  viewMonthGrid,
 } from '@schedule-x/calendar'
 import '@schedule-x/theme-default/dist/index.css'
 
 import './CallenderView.css'
 
-type ValuePiece = Date | null;
-
-type Value = ValuePiece | [ValuePiece, ValuePiece];
-
 export default function CalenderView(){
     const eventsService = useState(() => createEventsServicePlugin())[0]
-    const [value, onChange] = useState<Value>(new Date());
     
     const calendar = useCalendarApp({
-        views: [createViewDay(), createViewWeekAgenda(), createViewWeek(), createViewMonthGrid(), createViewMonthAgenda()],
+        isDark: false,
+
+        weekOptions: {
+            nDays: 5
+        },
+
+        locale: 'sv-SE',
+
+        dayBoundaries: {
+            start: '06:00',
+            end: '18:00'
+        },
+
+        defaultView: viewMonthGrid.name,
+
+        views: [
+                createViewDay(), 
+                createViewWeekAgenda(), 
+                createViewWeek(), 
+                createViewMonthGrid(), 
+                createViewMonthAgenda()
+            ],
+        
         events: [
         {
             id: '1',
+            description: 'test',
+            people: ['p1', 'p2'],
             title: 'Event 1',
-            start: Temporal.PlainDate.from('2023-12-16'),
-            end: Temporal.PlainDate.from('2023-12-16'),
+            start: Temporal.PlainDate.from('2026-09-16'),
+            end: Temporal.PlainDate.from('2026-09-17'),
         },
         ],
         plugins: [eventsService]

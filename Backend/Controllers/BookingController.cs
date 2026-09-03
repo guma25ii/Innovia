@@ -39,7 +39,6 @@ public class BookingController(AppDbContext db, IBookingNotifier notifier) : Con
             StartTime = dto.StartTime,
             EndTime = dto.EndTime
         };
-        
         _db.Bookings.Add(booking);
         await _db.SaveChangesAsync();
         await _notifier.BookingCreated(ToDto(booking, resource.Name));

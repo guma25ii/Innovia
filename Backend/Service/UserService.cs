@@ -22,21 +22,13 @@ public class UserService
         if (foundUser == null || foundUser.PasswordHash == null)
             throw new UnauthorizedAccessException("Invalid username or password");
 
-<<<<<<< Updated upstream
         var correctPasword = _hasher.VerifyHashedPassword(
-=======
-        var correctPassword = _hasher.VerifyHashedPassword(
->>>>>>> Stashed changes
             foundUser,
             foundUser.PasswordHash,
             user.Password
         );
 
-<<<<<<< Updated upstream
         if (correctPasword == PasswordVerificationResult.Failed)
-=======
-        if (correctPassword == PasswordVerificationResult.Failed)
->>>>>>> Stashed changes
             throw new UnauthorizedAccessException("Invalid username or password");
 
         string token = _tokenService.CreateToken(foundUser);

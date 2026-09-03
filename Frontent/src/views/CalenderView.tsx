@@ -1,7 +1,6 @@
 import { createEventsServicePlugin } from "@schedule-x/events-service";
 import { ScheduleXCalendar, useCalendarApp } from "@schedule-x/react";
 import { useEffect, useState } from "react";
-import { Temporal } from "temporal-polyfill";
 import {
   createViewDay,
   createViewWeekAgenda,
@@ -13,10 +12,13 @@ import {
 import '@schedule-x/theme-default/dist/index.css'
 
 import './CallenderView.css'
+import { createEventModalPlugin } from "@schedule-x/event-modal";
 
 export default function CalenderView(){
     const eventsService = useState(() => createEventsServicePlugin())[0]
     
+    const eventModal = createEventModalPlugin()
+
     const calendar = useCalendarApp({
         isDark: false,
 
@@ -44,14 +46,26 @@ export default function CalenderView(){
         events: [
         {
             id: '1',
-            description: 'test',
-            people: ['p1', 'p2'],
             title: 'Event 1',
-            start: Temporal.PlainDate.from('2026-09-16'),
-            end: Temporal.PlainDate.from('2026-09-17'),
+            start: globalThis.Temporal.PlainDate.from('2026-09-16'),
+            end: globalThis.Temporal.PlainDate.from('2026-09-17'),
+        },
+
+        {
+            id: '2',
+            title: 'Event 2',
+            start: globalThis.Temporal.PlainDate.from('2026-09-16'),
+            end: globalThis.Temporal.PlainDate.from('2026-09-17'),
+        },
+
+        {
+            id: '3',
+            title: 'Event 3',
+            start: globalThis.Temporal.PlainDate.from('2026-09-16'),
+            end: globalThis.Temporal.PlainDate.from('2026-09-17'),
         },
         ],
-        plugins: [eventsService]
+        plugins: [eventsService, eventModal]
     })
 
     useEffect(() => {

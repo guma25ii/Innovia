@@ -1,6 +1,6 @@
 import './BookingCard.css'
 
-interface BookingProps{
+interface BookingCardProps{
     id: number
     title: string,
     date: string,
@@ -12,16 +12,16 @@ interface BookingProps{
 
 
 
-export default function BookingCard({id, title, date, startTime, endTime, onCancel}: BookingProps) {
+export default function BookingCard({id, title, date, startTime, endTime, onCancel}: BookingCardProps) {
 
 
   return (
-    <div className="BookingCard">
+    <div className="bookingCard">
         <div>
-            <h3 className="BookingTitle">{title}</h3>
-            <p className="BookingTime">{date} {startTime} - {endTime}</p>
+            <h3 className="bookingTitle">{title}</h3>
+            <p className="bookingTime">{date} {startTime} - {endTime}</p>
         </div>
-            <button type="button" className="CancelBtn" onClick={() => onCancel(id)}>Cancel</button>
+            <button type="button" className="cancelBtn" onClick={() => onCancel(id)}>Cancel</button>
     </div>
   )
 }

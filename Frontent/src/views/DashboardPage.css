@@ -1,29 +1,26 @@
-.dashboardmain{
-    display: flex;
-    height: 100vh;
-}
-.maincontent{
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-    padding: 32px;
-    gap: 24px;
-}
-.OverviewCards{
+.overviewCards{
     display: flex;
     flex-direction: row;
     gap: 50px;
 }
-.RecourceCards{
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 20px;
+.recourceCards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
 }
-.exploreresources{
-    flex: 1;
+.dashboardContent {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  gap: 24px;
+  overflow-y: auto;
 }
-.mybookings {
-  width: 320px;
+.exploreResources {
+  flex: 1;
+}
+.myBookings {
+  width: 450px;
   flex-shrink: 0;
   background-color: white;
   border-radius: 12px;
@@ -36,4 +33,6 @@
 .contentRow{
     display: flex;
     gap: 32px;
+    flex: 1;
+    min-height: 0;
 }

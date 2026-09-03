@@ -1,14 +1,12 @@
 import './App.css'
-import DashboardPage from './views/DashboardPage'
+
+import MainLayout from './views/MainLayout'
 
 function App() {
   return (
     <main>
-      <h1>Innovia</h1>
-      <p>Resursbokningssystem</p>
-      <DashboardPage/>
+      <MainLayout/>
     </main>
   )
 }
-
 export default App

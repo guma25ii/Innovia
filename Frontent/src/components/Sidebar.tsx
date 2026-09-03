@@ -2,25 +2,27 @@ import './Sidebar.css';
 import logo from '../assets/logo.svg'
 import { useState } from 'react';
 
-export default function SideBar() {
 
+interface SideBarProps {
+    userName: string;
+}
+
+export default function SideBar({userName}: SideBarProps) {
 
     const [active, setActive] = useState("Dashboard");
 
-
-
   return (
         <div className="sidebar">
-            <img src={logo} alt="Innovia Hub" className='siderbarLogo' />
+            <img src={logo} alt="Innovia Hub" className='sidebarLogo' />
             <nav >
-                {/* Länkar till Calender och Dashboard här */}
+
                 <ul>
-                    <li className={active === "Dashboard" ? "sidebar-link sidebar-link--active" : "sidebar-link"} onClick={() => setActive("Dashboard")}>Dashboard</li>
-                    <li className={active === "Calendar" ? "sidebar-link sidebar-link--active" : "sidebar-link"} onClick={() => setActive("Calendar")}>Calendar</li>
+                    <li className={active === "Dashboard" ? "sidebarLink sidebarLinkActive" : "sidebarLink"} onClick={() => setActive("Dashboard")}>Dashboard</li>
+                    <li className={active === "Calendar" ? "sidebarLink sidebarLinkActive" : "sidebarLink"} onClick={() => setActive("Calendar")}>Calendar</li>
                 </ul>
             </nav>
             <div className='sidebarUser'>
-                <h3>user lastname</h3>
+                <h3>{userName}</h3>
             </div>
             
         </div>

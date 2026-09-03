@@ -1,12 +1,19 @@
 import './Header.css';
 
-export default function Header() {
+
+interface HeaderProps {
+    userName: string;
+}
+
+
+
+export default function Header({userName}: HeaderProps) {
+
   return (
         <header className='header'>
-            <h1>Welcome, hörredudu</h1>
+            <h1>Welcome, {userName}</h1>
             <div className='headerBtn'>
-                {/* Lägg till länk till Calendern */}
-                <a href='#' className='BookingBtn'>+ New Booking</a>
+                <a href='#' className='bookingBtn'>+ New Booking</a>
             </div>
         </header>
   )

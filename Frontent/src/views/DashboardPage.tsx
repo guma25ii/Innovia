@@ -1,5 +1,3 @@
-import SideBar from "../components/SideBar"
-import Header from "../components/Header"
 import './DashboardPage.css'
 import OverviewCard from "../components/OverviewCard"
 import ResourcesCard from "../components/ResourceCard"
@@ -12,7 +10,7 @@ import { useState } from "react"
 import type { Available } from "../components/ResourceCard"
 
 
-type BookingProps = {
+type BookingDataProps = {
     id: number,
     title:string,
     date: string,
@@ -20,14 +18,14 @@ type BookingProps = {
     endTime: string
     }
 
-type OverviewData = {
+type OverviewDataProps = {
     id: number,
     title: string,
     total: number,
     available: number
 }
 
-type ResourceData = {
+type ResourceDataProps = {
     id: number,
     image: string,
     title: string,
@@ -40,7 +38,7 @@ type ResourceData = {
 
 export default function DashboardPage() {
 
-    const [bookings, setBookings] = useState<BookingProps[]>([
+    const [bookings, setBookings] = useState<BookingDataProps[]>([
     {id: 1, title: "Meeting Room", date: "10-11-2026", startTime: "11:00", endTime: "12:00" },
     {id: 2, title: "Collaborative Boardroom", date: "14-10-2026", startTime: "18:00", endTime: "20:00" },
     {id: 3, title: "VR Headset", date: "01-12-2026", startTime: "18:00", endTime: "19:00" },
@@ -48,14 +46,14 @@ export default function DashboardPage() {
     ])
 
 
-    const [overviewData, setOverviewData] = useState<OverviewData[]>([
+    const [overviewData, setOverviewData] = useState<OverviewDataProps[]>([
     { id: 1, title: "Available Desks", total: 15, available: 12 },
     { id: 2, title: "Meeting Rooms", total: 4, available: 2 },
     { id: 3, title: "VR Headsets", total: 4, available: 3 },
     { id: 4, title: "AI Server Instance", total: 1, available: 1 },
     ]);
 
-    const [resourceData, setResourceData] = useState<ResourceData[]>([
+    const [resourceData, setResourceData] = useState<ResourceDataProps[]>([
         { id: 1, image: hotDesksImg, title: "Dedicated Hot Desks", totalValue: 15, freeValue: 12, available: "Available" },
         { id: 2, image: boardroomImg, title: "Collaborative Boardroom", totalValue: 4, freeValue: 2, available: "Limited Space" },
         { id: 3, image: vrHeadsetImg, title: "VR Headset", totalValue: 4, freeValue: 3, available: "Available" },
@@ -67,56 +65,51 @@ export default function DashboardPage() {
     }
 
   return (
-    <div className="dashboardmain">
-        <SideBar/>
-            <div className="maincontent">
-            <Header/>
-            <div className="bookingoverview">
-                <h2>Booking Overview</h2>
-                <div className="OverviewCards" >
-                    {overviewData.map(item => (
-                       <OverviewCard
-                       key={item.id}
-                       title={item.title}
-                       value={item.available}
-                       subtitle={`of ${item.total} Available`}
-                       />
-                    ))}
-                </div>
-            </div>
-            <div className="contentRow">
-            <div className="exploreresources">
-                <h2>Explore All Resources</h2>
-                    <div className="RecourceCards" >
-                        {resourceData.map(item => (
-                            <ResourcesCard
-                            key={item.id}
-                            image={item.image}
-                            title={item.title}
-                            totalValue={item.totalValue}
-                            freeValue={item.freeValue}
-                            available={item.available}
-                            />
-                        ))}
-                </div>
-            </div>
-            <div className="mybookings">
-                <h2>My Bookings</h2>
-                {bookings.map(booking => (
-                    <BookingCard 
-                    key={booking.id}
-                    id={booking.id}
-                    title={booking.title}
-                    date={booking.date}
-                    startTime={booking.startTime}
-                    endTime={booking.endTime}
-                    onCancel={handleCancel}
+    <div className="dashboardContent">
+        <div className="bookingOverview">
+            <h2>Booking Overview</h2>
+            <div className="overviewCards" >
+                {overviewData.map(item => (
+                    <OverviewCard
+                    key={item.id}
+                    title={item.title}
+                    value={item.available}
+                    subtitle={`of ${item.total} Available`}
                     />
                 ))}
-  
-                </div>
             </div>
         </div>
-    </div>
+        <div className="contentRow">
+        <div className="exploreResources">
+            <h2>Explore All Resources</h2>
+                <div className="recourceCards" >
+                    {resourceData.map(item => (
+                        <ResourcesCard
+                        key={item.id}
+                        image={item.image}
+                        title={item.title}
+                        totalValue={item.totalValue}
+                        freeValue={item.freeValue}
+                        available={item.available}
+                        />
+                    ))}
+            </div>
+        </div>
+        <div className="myBookings">
+            <h2>My Bookings</h2>
+            {bookings.map(booking => (
+                <BookingCard 
+                key={booking.id}
+                id={booking.id}
+                title={booking.title}
+                date={booking.date}
+                startTime={booking.startTime}
+                endTime={booking.endTime}
+                onCancel={handleCancel}
+                />
+            ))}
+            </div>
+        </div>
+</div>
   )
 }

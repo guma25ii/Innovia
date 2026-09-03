@@ -1,22 +1,31 @@
 using Backend.Models;
+using Backend.Data;
+using Microsoft.EntityFrameworkCore;
 
 namespace Backend.Repository;
 
-public class UserRepository()
+public class UserRepository(AppDbContext db)
 {
-    public async Task<User> FindUserAsync(string userName)
+    public async Task<User?> FindUserAsync(string userName)
     {
-        //NOTE: This function is used to find and return a user;
-        return user;
+        return await db.Users.SingleOrDefaultAsync(user => user.UserName == userName);
     }
 
     public async Task<bool> DoesUserExist(string userName, string email)
     {
-        //NOTE: This function will be later used to see if a user exists;
+        return await db.Users.AnyAsync(user =>
+            user.UserName == userName || user.Email == email);
     }
 
     public async Task<UserCreatedOrLoggedIn> CreateUser(User user)
     {
+        db.Users.Add(user);
+        await db.SaveChangesAsync();
+
+        return new UserCreatedOrLoggedIn
+        {
+            UserName = user.UserName ?? string.Empty,
+            Succeded = true
+        };
     }
 }
-

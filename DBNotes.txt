@@ -1,0 +1,14 @@
+ 1. Run PostgreSQL locally with Docker Compose so every team member gets the same database setup.
+  2. Add Entity Framework Core, its PostgreSQL provider Npgsql, and ASP.NET Identity’s EF package.
+  3. Create one database context covering users, resources, and bookings.
+  4. Correct the models before generating the database:
+      - Booking.UserId must match Identity’s string user ID.
+      - Use proper date/time types instead of integers.
+      - Add navigation properties and booking status.
+
+  5. Register the database context and Identity storage in the backend.
+  6. Store connection strings and passwords in .NET User Secrets or ignored environment files—not Git.
+  7. Generate an initial EF migration and commit the migrations to the repository.
+  8. Add seed data for development resources.
+  9. Replace the unfinished repository code with asynchronous EF Core queries.
+  10. Add validation and a database constraint preventing overlapping bookings for the same resource.

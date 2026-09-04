@@ -6,6 +6,8 @@ import { useBookingEvents } from './ts/useBookingEvents'
 const CURRENT_USER_ID = '1'
 const CURRENT_USER_IS_ADMIN = true
 
+import MainLayout from './views/MainLayout'
+
 function App() {
   const [log, setLog] = useState<string[]>([])
   const add = (msg: string) => setLog((p) => [...p, msg])
@@ -22,11 +24,11 @@ function App() {
 
   return (
     <main>
+      <MainLayout/>
       <h1>Innovia</h1>
       <h2>Realtidshändelser (debug)</h2>
       <ul>{log.map((e, i) => <li key={i}>{e}</li>)}</ul>
     </main>
   )
 }
-
 export default App

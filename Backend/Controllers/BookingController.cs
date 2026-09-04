@@ -2,11 +2,13 @@ using Backend.Data;
 using Backend.Dto;
 using Backend.Models;
 using Backend.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Backend.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("api/[controller]")]
 public class BookingController(AppDbContext db, IBookingNotifier notifier) : ControllerBase
 {

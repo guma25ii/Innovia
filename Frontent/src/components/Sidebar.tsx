@@ -19,12 +19,12 @@ export default function SideBar({userName}: SideBarProps) {
                 <ul>
                     <li className={active === "Dashboard" ? "sidebarLink sidebarLinkActive" : "sidebarLink"} onClick={() => setActive("Dashboard")}>Dashboard</li>
                     <li className={active === "Calendar" ? "sidebarLink sidebarLinkActive" : "sidebarLink"} onClick={() => setActive("Calendar")}>Calendar</li>
+                    <li className={active === "Bookings" ? "sidebarLink sidebarLinkActive" : "sidebarLink"} onClick={() => setActive("Bookings")}>Bookings</li>
                 </ul>
             </nav>
             <div className='sidebarUser'>
                 <h3>{userName}</h3>
             </div>
-            
         </div>
   )
 }

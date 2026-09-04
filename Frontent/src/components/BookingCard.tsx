@@ -14,7 +14,6 @@ interface BookingCardProps{
 
 export default function BookingCard({id, title, date, startTime, endTime, onCancel}: BookingCardProps) {
 
-
   return (
     <div className="bookingCard">
         <div>

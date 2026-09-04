@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import './AdminPage.css'
 import SummaryCard from '../components/SummaryCard';
+import BookingSummary from '../components/BookingSummary';
 
 interface AdminDataProps{
     id: number
@@ -9,7 +10,7 @@ interface AdminDataProps{
 
 }
 
-type Status = "Booked" | "Cancelled";
+export type Status = "Booked" | "Cancelled";
 
 type FilterData = "All" | "Booked" | "Cancelled";
 
@@ -50,14 +51,9 @@ export default function AdminPage() {
     const [startDate, setStartDate] = useState<string>();
 
 
-    function handleDelete(id: number) {
-        setBookingRow(bookingRow.filter(booking => booking.id !== id))
-    }
 
-function getStatusClass(status: Status){
-    if(status === "Booked") return "statusBooked"
-    if(status === "Cancelled") return "statusCancelled"
-}
+
+
 
 const filteredBookings = bookingRow.filter(booking => {
     const matchSearch = booking.employeeName.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -65,7 +61,15 @@ const filteredBookings = bookingRow.filter(booking => {
     const matchStatus = filterStatus === "All" || booking.status === filterStatus;
     const matchDates = (!startDate || booking.bookingDate >= startDate) && (!endDate || booking.bookingDate <= endDate);
     return matchSearch && matchStatus && matchDates;
+
+
 })
+    function handleDelete(id: number){
+        setBookingRow(bookingRow.filter(booking => booking.id !== id))
+    }
+
+
+
   return (
     <div className='summaryContent'>
        <h2>System Activity Summary</h2>
@@ -75,17 +79,17 @@ const filteredBookings = bookingRow.filter(booking => {
         key={item.id}
         title={item.title}
         value={item.value}/>
-       ))}
+        ))}
+        </div>
        <div className='filterStatus'>
-        <input type="text" className='searchBar'  placeholder='Search Employee or Room' value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)}/>
-        <select value={filterStatus} onChange={(e) => setFilterStatus(e.target.value as FilterData)}>
+        <input type="text" className='filterControl'  placeholder='Search Employee or Room' value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)}/>
+        <select value={filterStatus} onChange={(e) => setFilterStatus(e.target.value as FilterData)} className='filterControl'>
             <option value="All">All Statuses</option>
             <option value="Booked">Booked</option>
             <option value="Cancelled">Cancelled</option>
         </select>
-        <input type="date" value={startDate ?? ""} onChange={(e) => setStartDate(e.target.value)}/>
-        <input type="date" value={endDate ?? ""} onChange={(e) => setEndDate(e.target.value)}/>
-       </div>
+        <input type="date" value={startDate ?? ""} onChange={(e) => setStartDate(e.target.value)} className='filterControl'/>
+        <input type="date" value={endDate ?? ""} onChange={(e) => setEndDate(e.target.value)} className='filterControl'/>
        </div>
        <table>
         <thead>
@@ -100,14 +104,18 @@ const filteredBookings = bookingRow.filter(booking => {
         </thead>
         <tbody>
             {filteredBookings.map(booking => (
-                <tr key={booking.id}>
-                    <td>{booking.employeeName} <br />{booking.employeeEmail}</td>
-                    <td>{booking.bookingDate}</td>
-                    <td>{booking.startTime} - {booking.endTime}</td>
-                    <td>{booking.resourceBooked}</td>
-                    <td className={`${getStatusClass(booking.status)}`}>{booking.status}</td>
-                    <td><button type='button' onClick={() => handleDelete(booking.id)}>Delete</button></td>
-                </tr>
+                <BookingSummary
+                key={booking.id}
+                id={booking.id}
+                employeeName={booking.employeeName}
+                employeeEmail={booking.employeeEmail}
+                bookingDate={booking.bookingDate}
+                startTime={booking.startTime}
+                endTime={booking.endTime}
+                resourceBooked={booking.resourceBooked}
+                status={booking.status}
+                onDelete={handleDelete}
+                />
             ))}
         </tbody>
        </table>

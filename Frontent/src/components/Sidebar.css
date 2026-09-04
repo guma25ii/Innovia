@@ -41,3 +41,7 @@ li{
     margin-right: auto;
     margin-top: auto;
 }
+.sidebarLink {
+  text-decoration: none;
+  color: inherit;
+}

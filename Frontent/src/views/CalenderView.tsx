@@ -53,7 +53,7 @@ export default function CalenderView(){
             id: '1',
             title: 'Event 1',
             start: globalThis.Temporal.ZonedDateTime.from('2026-09-11T12:00:00+02:00[Europe/Stockholm]'),
-            end: globalThis.Temporal.ZonedDateTime.from('2026-09-11T12:00:00+02:00[Europe/Stockholm]'),
+            end: globalThis.Temporal.ZonedDateTime.from('2026-09-11T13:30:00+02:00[Europe/Stockholm]'),
         },
 
         {
@@ -61,14 +61,14 @@ export default function CalenderView(){
             title: 'Event 2',
             // Correct format: YYYY-MM-DDTHH:mm:ss±HH:mm[Time/Zone]
             start: globalThis.Temporal.ZonedDateTime.from('2026-09-11T12:00:00+02:00[Europe/Stockholm]'),
-            end: globalThis.Temporal.ZonedDateTime.from('2026-09-11T12:00:00+02:00[Europe/Stockholm]'),
+            end: globalThis.Temporal.ZonedDateTime.from('2026-09-11T13:30:00+02:00[Europe/Stockholm]'),
         },
 
         {
             id: '3',
             title: 'Event 3',
             start: globalThis.Temporal.ZonedDateTime.from('2026-09-11T12:00:00+02:00[Europe/Stockholm]'),
-            end: globalThis.Temporal.ZonedDateTime.from('2026-09-11T12:00:00+02:00[Europe/Stockholm]'),
+            end: globalThis.Temporal.ZonedDateTime.from('2026-09-11T13:30:00+02:00[Europe/Stockholm]'),
         },
         ],
         plugins: [eventsService, eventModal]

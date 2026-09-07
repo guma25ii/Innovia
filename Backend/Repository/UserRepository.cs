@@ -16,7 +16,6 @@ public class UserRepository(AppDbContext db)
 
     public async Task<bool> DoesUserExist(string userName, string email)
     {
-        //NOTE: This function will be later used to see if a user exists;
         return await _db.Users.AnyAsync(u => u.UserName == userName || u.Email == email);
     }
 

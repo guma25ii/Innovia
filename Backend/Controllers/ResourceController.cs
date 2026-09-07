@@ -13,6 +13,7 @@ public class ResourceControllerController(AppDbContext db, IBookingNotifier noti
 {
 
     private readonly AppDbContext _db = db;
+    private readonly IBookingNotifier _notifier = notifier;
 
     [HttpGet("resources")]
     public async Task<IActionResult> GetAllResources()

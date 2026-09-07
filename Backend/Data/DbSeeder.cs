@@ -7,7 +7,7 @@ public static class DbSeeder
 {
     public static void Seed(AppDbContext db)
     {
-        if (db.Resources.Any())
+        if (!db.Resources.Any())
         {
         db.Resources.AddRange(
             new Resource { Id = 1, Type = ResourceType.MeetingRoom, Name = "Mötesrum A" },
@@ -17,16 +17,14 @@ public static class DbSeeder
             );
         }
 
-            
-        if (!db.Users.Any(u => u.Role == "Admin"))
+        if (!db.Users.Any(u => u.Role == Role.Admin))
         {
             var hasher = new PasswordHasher<User>();
-            
             var admin = new User
             {
-                UserName = "admin",
                 Email = "admin@example.com",
-                Role = "Admin"
+                UserName = "admin",
+                Role = Role.Admin
             };
             admin.PasswordHash = hasher.HashPassword(admin, "Admin123!");
             db.Users.Add(admin);

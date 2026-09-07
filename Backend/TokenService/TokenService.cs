@@ -30,7 +30,7 @@ public class TokenService
             ),
             new Claim(
                 ClaimTypes.Role,
-                user.Role
+                user.Role.ToString()
             ),
             new Claim(
                 JwtRegisteredClaimNames.Jti,

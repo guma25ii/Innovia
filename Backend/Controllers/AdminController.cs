@@ -1,4 +1,5 @@
 using Backend.Data;
+using Backend.Models;
 using Backend.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -8,13 +9,31 @@ using Microsoft.EntityFrameworkCore;
 namespace Backend.Controllers;
 
 [ApiController]
-[Authorize (Roles = "Admin")]
-[Route("api/admin/[controller]")]
-public class AdminController(AppDbContext db, IBookingNotifier notifier) : ControllerBase
+[Route("api/[controller]")]
+public class AdminController(AppDbContext db, IBookingNotifier notifier, UserService service) : ControllerBase
 {
     private readonly AppDbContext _db = db;
     private readonly IBookingNotifier _notifier = notifier;
+    private readonly UserService _service = service;
 
+    //Login för Admin
+
+    [HttpPost("login")]
+    public async Task<IActionResult> Login([FromBody] LoginUserDto user)
+    {
+        try
+        {
+            LoginResponseDto result = await _service.LoginUser(user);
+            return Ok(result);
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return Unauthorized("Invalid username or password");
+        }
+    }
+
+
+    //Anrop för vad admin kan göra 
 
     [HttpGet("bookings")]
     [Authorize (Roles = "Admin")]
@@ -25,7 +44,7 @@ public class AdminController(AppDbContext db, IBookingNotifier notifier) : Contr
     }
 
 
-    [HttpGet("bookings{id}")]
+    [HttpGet("bookings/{id}")]
     [Authorize (Roles = "Admin")]
     public async Task<IActionResult> GetUserBooking(int id)
     {

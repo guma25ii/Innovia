@@ -4,8 +4,14 @@ namespace Backend.Models;
 
 public class User : IdentityUser
 {
-    public string Role { get; set; } = "User";
-    // NOTE: This class will be used for being able to save booking and have a list of previously saved bookings
+    public Role Role { get; set; }
+}
+
+public enum Role
+{
+    User,
+    Admin
+
 }
 
 public class CreateUserDto

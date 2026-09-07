@@ -16,11 +16,13 @@
   gap: 24px;
   overflow-y: auto;
 }
+.dashboardContent::-webkit-scrollbar {
+  display: none;
+}
 .exploreResources {
   flex: 1;
 }
-.myBookings {
-  width: 450px;
+.myBookings, .pastBookings {
   flex-shrink: 0;
   background-color: white;
   border-radius: 12px;
@@ -35,4 +37,11 @@
   gap: 32px;
   flex: 1;
   min-height: 0;
+}
+.bookingsColumn{
+  width: 450px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
 }

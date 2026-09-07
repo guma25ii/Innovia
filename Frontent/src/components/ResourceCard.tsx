@@ -20,8 +20,6 @@ function getStatusClass(status: Available){
 }
 
 
-
-
 export default function ResourceCard({image, title,  totalValue, freeValue, available}: ResourceCardProps) {
   return (
      <div className='resourceCard'>

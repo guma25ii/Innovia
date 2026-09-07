@@ -1,7 +1,7 @@
 .overviewCards{
-    display: flex;
-    flex-direction: row;
-    gap: 50px;
+  display: flex;
+  flex-direction: row;
+  gap: 50px;
 }
 .recourceCards {
   display: grid;
@@ -31,8 +31,8 @@
   gap: 10px;
 }
 .contentRow{
-    display: flex;
-    gap: 32px;
-    flex: 1;
-    min-height: 0;
+  display: flex;
+  gap: 32px;
+  flex: 1;
+  min-height: 0;
 }

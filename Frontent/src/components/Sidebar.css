@@ -6,7 +6,7 @@
     border-right: 2px solid rgb(192, 188, 188);  
     background-color: white; 
 }
-.sidebarLogo {
+.sidebarLogo{
   max-width: 100%;
   height: auto;
   margin-bottom: 24px;
@@ -19,14 +19,14 @@ ul {
     padding: 0;
     margin: 0;
 }
-li {
+li{
     display: flex;
     align-items: center;
     gap: 8px;
     padding: 8px 12px;
     cursor: pointer; 
 }
-.sidebarLinkActive {
+.sidebarLinkActive{
   background-color: #e0e7ff;  
   color: #4f46e5;    
   padding: 8px 12px;
@@ -40,4 +40,8 @@ li {
     margin-left: auto;
     margin-right: auto;
     margin-top: auto;
+}
+.sidebarLink {
+  text-decoration: none;
+  color: inherit;
 }

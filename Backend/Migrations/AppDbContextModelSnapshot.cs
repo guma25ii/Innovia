@@ -39,6 +39,10 @@ namespace Backend.Migrations
                     b.Property<int>("ResourceId")
                         .HasColumnType("integer");
 
+                    b.Property<string>("ResourceName")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<int>("StartTime")
                         .HasColumnType("integer");
 
@@ -107,6 +111,10 @@ namespace Backend.Migrations
 
                     b.Property<bool>("PhoneNumberConfirmed")
                         .HasColumnType("boolean");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasColumnType("text");
 
                     b.Property<string>("SecurityStamp")
                         .HasColumnType("text");

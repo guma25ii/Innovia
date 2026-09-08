@@ -46,14 +46,14 @@ export default function DashboardPage() {
     ])
 
 
-    const [overviewData, setOverviewData] = useState<OverviewDataProps[]>([
+    const [overviewData] = useState<OverviewDataProps[]>([
     { id: 1, title: "Available Desks", total: 15, available: 12 },
     { id: 2, title: "Meeting Rooms", total: 4, available: 2 },
     { id: 3, title: "VR Headsets", total: 4, available: 3 },
     { id: 4, title: "AI Server Instance", total: 1, available: 1 },
     ]);
 
-    const [resourceData, setResourceData] = useState<ResourceDataProps[]>([
+    const [resourceData] = useState<ResourceDataProps[]>([
         { id: 1, image: hotDesksImg, title: "Dedicated Hot Desks", totalValue: 15, freeValue: 12, available: "Available" },
         { id: 2, image: boardroomImg, title: "Collaborative Boardroom", totalValue: 4, freeValue: 2, available: "Limited Space" },
         { id: 3, image: vrHeadsetImg, title: "VR Headset", totalValue: 4, freeValue: 3, available: "Available" },

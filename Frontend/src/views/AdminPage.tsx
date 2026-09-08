@@ -37,7 +37,7 @@ export default function AdminPage() {
      {id: 6, employeeName: "Gerd", employeeEmail: "Gerdharenemail@email.com", bookingDate: "2026-12-24", startTime: "09:00", endTime: "11:00", resourceBooked: "AI Server", status: "Booked" },
     ])
 
-    const [summary,setSummary] = useState<AdminDataProps[]>([
+    const [summary] = useState<AdminDataProps[]>([
     {id: 1, title: "Total Bookings Today", value: 12},
     {id: 2, title: "Cancelled Bookings", value: 12}
     ]);

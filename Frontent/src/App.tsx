@@ -1,4 +1,11 @@
 import { useState } from 'react'
+import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import MainLayout from './views/MainLayout'
+import DashboardPage from './views/DashboardPage';
+import AdminPage from './views/AdminPage';
+import CalendarPage from './views/CalendarPage';
+import LoginPage from './views/LoginPage';
+import RegisteringPage from './views/Registering';
 import './App.css'
 import { useBookingEvents } from './ts/useBookingEvents'
 import CalenderView from './views/CalenderView'
@@ -7,12 +14,12 @@ import CalenderView from './views/CalenderView'
 const CURRENT_USER_ID = '1'
 const CURRENT_USER_IS_ADMIN = true
 
-import MainLayout from './views/MainLayout'
+
 
 function App() {
-  //const [log, setLog] = useState<string[]>([])
-  //const add = (msg: string) => setLog((p) => [...p, msg])
-  /*
+  const [log, setLog] = useState<string[]>([])
+  const add = (msg: string) => setLog((p) => [...p, msg])
+  
   useBookingEvents(
     {
       onCreated: (b) => add(`Skapad: ${b.resourceName} kl ${b.startTime}`),
@@ -21,30 +28,29 @@ function App() {
     },
     CURRENT_USER_ID,
     CURRENT_USER_IS_ADMIN,
-  )*/
+  )
 
   return (
-    <main>
-<<<<<<< HEAD
-      <CalenderView/>
-    </main>
-  )
-}
-
-/*
-      <h1>Innovia</h1>
-      <h2>Realtidshändelser (debug)</h2>
-      <ul>{log.map((e, i) => <li key={i}>{e}</li>)}</ul>
-*/
-
-
-=======
       <MainLayout/>
+    <>
       <h1>Innovia</h1>
       <h2>Realtidshändelser (debug)</h2>
       <ul>{log.map((e, i) => <li key={i}>{e}</li>)}</ul>
-    </main>
+
+      <BrowserRouter>
+        <Routes>
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisteringPage />} />
+          <Route path="/" element={<MainLayout />}>
+            <Route index element={<DashboardPage />} />
+            <Route path="admin" element={<AdminPage />} />
+            <Route path="calendar" element={<CalendarPage />} />
+          </Route>
+        </Routes>
+      </BrowserRouter>
+    </>
   )
 }
->>>>>>> master
+
+
 export default App

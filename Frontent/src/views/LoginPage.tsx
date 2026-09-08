@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { apiLoggin } from "../ts/apiCalls/User.tsx";
 
-function RegisteringPage() {
+function LoginPage() {
 	const [password, setPassword] = useState("");
 	const [username, setUserName] = useState("");
 
@@ -32,4 +32,4 @@ function RegisteringPage() {
 	)
 }
 
-export default RegisteringPage
+export default LoginPage

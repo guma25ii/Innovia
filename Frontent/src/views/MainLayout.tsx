@@ -1,6 +1,7 @@
-import SideBar from "../components/SideBar"
+import { Outlet } from "react-router-dom";
+import SideBar from "../components/Sidebar";
 import Header from "../components/Header"
-import DashboardPage from "./DashboardPage"
+
 import './MainLayout.css';
 
 
@@ -14,9 +15,8 @@ export default function MainLayout() {
         <SideBar userName={userName} />
         <div className="mainContent">
             <Header userName={userName}/>
-            <DashboardPage/>
+            <Outlet/>
         </div>
-
     </div>
   )
 }

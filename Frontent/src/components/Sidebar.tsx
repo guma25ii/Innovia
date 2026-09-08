@@ -1,6 +1,6 @@
 import './Sidebar.css';
 import logo from '../assets/logo.svg'
-import { useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 
 
 interface SideBarProps {
@@ -8,8 +8,7 @@ interface SideBarProps {
 }
 
 export default function SideBar({userName}: SideBarProps) {
-
-    const [active, setActive] = useState("Dashboard");
+    const location = useLocation();
 
   return (
         <div className="sidebar">
@@ -17,14 +16,20 @@ export default function SideBar({userName}: SideBarProps) {
             <nav >
 
                 <ul>
-                    <li className={active === "Dashboard" ? "sidebarLink sidebarLinkActive" : "sidebarLink"} onClick={() => setActive("Dashboard")}>Dashboard</li>
-                    <li className={active === "Calendar" ? "sidebarLink sidebarLinkActive" : "sidebarLink"} onClick={() => setActive("Calendar")}>Calendar</li>
+                    <li>
+                        <Link to="/" className={location.pathname === "/" ? "sidebarLink sidebarLinkActive" : "sidebarLink"}>Dashboard</Link>
+                    </li>
+                    <li>
+                        <Link to="/calendar" className={location.pathname === "/calendar" ? "sidebarLink sidebarLinkActive" : "sidebarLink"}>Calendar</Link>
+                    </li>
+                    <li>
+                        <Link to="/admin" className={location.pathname === "/admin" ? "sidebarLink sidebarLinkActive" : "sidebarLink"}>Bookings</Link>
+                    </li>
                 </ul>
             </nav>
             <div className='sidebarUser'>
                 <h3>{userName}</h3>
             </div>
-            
         </div>
   )
 }

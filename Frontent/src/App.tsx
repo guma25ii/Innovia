@@ -31,12 +31,11 @@ function App() {
   )
 
   return (
-      <MainLayout/>
     <>
       <h1>Innovia</h1>
       <h2>Realtidshändelser (debug)</h2>
       <ul>{log.map((e, i) => <li key={i}>{e}</li>)}</ul>
-
+      
       <BrowserRouter>
         <Routes>
           <Route path="/login" element={<LoginPage />} />

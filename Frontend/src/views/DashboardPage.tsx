@@ -10,7 +10,7 @@ import { useState } from "react"
 import type { Available } from "../components/ResourceCard"
 
 
-type BookingDataProps = {
+export type BookingDataProps = {
     id: number,
     title:string,
     date: string,
@@ -39,10 +39,14 @@ type ResourceDataProps = {
 export default function DashboardPage() {
 
     const [bookings, setBookings] = useState<BookingDataProps[]>([
-    {id: 1, title: "Meeting Room", date: "10-11-2026", startTime: "11:00", endTime: "12:00" },
-    {id: 2, title: "Collaborative Boardroom", date: "14-10-2026", startTime: "18:00", endTime: "20:00" },
-    {id: 3, title: "VR Headset", date: "01-12-2026", startTime: "18:00", endTime: "19:00" },
-    {id: 4, title: "AI Server", date: "24-12-2026", startTime: "14:00", endTime: "15:00" }
+    {id: 1, title: "Meeting Room", date: "2025-10-11", startTime: "11:00", endTime: "12:00" },
+    {id: 2, title: "Collaborative Boardroom", date: "2026-11-11", startTime: "18:00", endTime: "20:00" },
+    {id: 3, title: "VR Headset", date: "2026-09-14", startTime: "18:00", endTime: "19:00" },
+    {id: 4, title: "AI Server", date: "2002-11-02", startTime: "14:00", endTime: "15:00" },
+    {id: 5, title: "Meeting Room", date: "2025-10-11", startTime: "11:00", endTime: "12:00" },
+    {id: 6, title: "Collaborative Boardroom", date: "2027-02-11", startTime: "18:00", endTime: "20:00" },
+    {id: 7, title: "VR Headset", date: "2027-09-14", startTime: "18:00", endTime: "19:00" },
+    {id: 8, title: "AI Server", date: "2025-12-10", startTime: "14:00", endTime: "15:00" }
     ])
 
 
@@ -59,6 +63,13 @@ export default function DashboardPage() {
         { id: 3, image: vrHeadsetImg, title: "VR Headset", totalValue: 4, freeValue: 3, available: "Available" },
         { id: 4, image: aiServerImg, title: "AI Server", totalValue: 1, freeValue: 0, available: "Fully Booked" }
     ])
+
+
+
+    const today = new Date().toISOString().split("T")[0];
+
+    const upcomingBookings = bookings.filter(b => b.date >= today).sort((a, b) => a.date.localeCompare(b.date));
+    const pastBookings = bookings.filter(b => b.date < today).sort((a, b) => b.date.localeCompare(a.date));
 
     function handleCancel(id: number){
         setBookings(bookings.filter(booking => booking.id !== id))
@@ -95,9 +106,10 @@ export default function DashboardPage() {
                     ))}
             </div>
         </div>
+        <div className='bookingsColumn'>
         <div className="myBookings">
             <h2>My Bookings</h2>
-            {bookings.map(booking => (
+            {upcomingBookings.map(booking => (
                 <BookingCard 
                 key={booking.id}
                 id={booking.id}
@@ -108,6 +120,22 @@ export default function DashboardPage() {
                 onCancel={handleCancel}
                 />
             ))}
+            </div>
+            <div className='pastBookings'>
+                <h2>Past Bookings</h2>
+                {pastBookings.map(booking => (
+                    <BookingCard
+                    key={booking.id}
+                    id={booking.id}
+                    title={booking.title}
+                    date={booking.date}
+                    startTime={booking.startTime}
+                    endTime={booking.endTime}
+                    onCancel={handleCancel}
+                    buttonText='Delete'
+                    />
+                ))}
+                </div>
             </div>
         </div>
 </div>

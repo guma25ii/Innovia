@@ -1,10 +1,10 @@
 .sidebar{
-    height: 100vh;
-    display: flex;
-    flex-direction: column;
-    width: 240px;
-    border-right: 2px solid rgb(192, 188, 188);  
-    background-color: white; 
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  width: 240px;
+  border-right: 2px solid rgb(192, 188, 188);  
+  background-color: white; 
 }
 .sidebarLogo{
   max-width: 100%;
@@ -12,19 +12,19 @@
   margin-bottom: 24px;
 }
 ul {
-    display: flex;
-    flex-direction: column;
-    list-style: none;
-    gap: 4px;
-    padding: 0;
-    margin: 0;
+  display: flex;
+  flex-direction: column;
+  list-style: none;
+  gap: 4px;
+  padding: 0;
+  margin: 0;
 }
 li{
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 8px 12px;
-    cursor: pointer; 
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  cursor: pointer; 
 }
 .sidebarLinkActive{
   background-color: #e0e7ff;  
@@ -34,12 +34,12 @@ li{
         
 }
 .sidebarUser{
-    border-top: 2px solid rgb(192, 188, 188);
-    margin: 10;
-    width: 90%;
-    margin-left: auto;
-    margin-right: auto;
-    margin-top: auto;
+  border-top: 2px solid rgb(192, 188, 188);
+  margin: 10;
+  width: 90%;
+  margin-left: auto;
+  margin-right: auto;
+  margin-top: auto;
 }
 .sidebarLink {
   text-decoration: none;

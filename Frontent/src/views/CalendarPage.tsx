@@ -1,12 +1,17 @@
-
+import ReserveCard from "../components/ReserveCard"
+import './CalendarPage.css'
 
 export default function CalendarPage() {
   return (
-    <div>
+    <div className="calendarContent">
+      <div>
         <h1>KalenderSidan</h1>
         <p>kalenderkomponent här</p>
-        <p>resursreservation här</p>
         </div>
-
+        <div className="reserveContent">
+          <h3 className="reserveTitle">Reserve Resource</h3>
+          <ReserveCard/>
+        </div>
+    </div>
   )
 }

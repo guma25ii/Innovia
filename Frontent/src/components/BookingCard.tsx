@@ -6,13 +6,14 @@ interface BookingCardProps{
     date: string,
     startTime: string
     endTime: string
-    onCancel: (id: number) => void;
+    onCancel?: (id: number) => void,
+    buttonText?: string
 }
 
 
 
 
-export default function BookingCard({id, title, date, startTime, endTime, onCancel}: BookingCardProps) {
+export default function BookingCard({id, title, date, startTime, endTime, buttonText = "Cancel" ,onCancel}: BookingCardProps) {
 
   return (
     <div className="bookingCard">
@@ -20,7 +21,7 @@ export default function BookingCard({id, title, date, startTime, endTime, onCanc
             <h3 className="bookingTitle">{title}</h3>
             <p className="bookingTime">{date} {startTime} - {endTime}</p>
         </div>
-            <button type="button" className="cancelBtn" onClick={() => onCancel(id)}>Cancel</button>
+            {onCancel && <button type="button" className="cancelBtn" onClick={() => onCancel(id)}>{buttonText}</button>}
     </div>
   )
 }

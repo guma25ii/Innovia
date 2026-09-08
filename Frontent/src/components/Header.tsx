@@ -1,5 +1,5 @@
 import './Header.css';
-
+import { Link } from 'react-router-dom';
 
 interface HeaderProps {
     userName: string;
@@ -13,7 +13,7 @@ export default function Header({userName}: HeaderProps) {
         <header className='header'>
             <h1>Welcome, {userName}</h1>
             <div className='headerBtn'>
-                <a href='#' className='bookingBtn'>+ New Booking</a>
+                <Link to="/calendar" className='bookingBtn'>+ New Booking</Link>
             </div>
         </header>
   )

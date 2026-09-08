@@ -8,6 +8,7 @@ import LoginPage from './views/LoginPage';
 import RegisteringPage from './views/Registering';
 import './App.css'
 import { useBookingEvents } from './ts/useBookingEvents'
+import CalenderView from './views/CalenderView'
 
 // TODO: hämta från inloggad användare när auth finns
 const CURRENT_USER_ID = '1'
@@ -18,7 +19,7 @@ const CURRENT_USER_IS_ADMIN = true
 function App() {
   const [log, setLog] = useState<string[]>([])
   const add = (msg: string) => setLog((p) => [...p, msg])
-
+  
   useBookingEvents(
     {
       onCreated: (b) => add(`Skapad: ${b.resourceName} kl ${b.startTime}`),
@@ -30,6 +31,7 @@ function App() {
   )
 
   return (
+      <MainLayout/>
     <>
       <h1>Innovia</h1>
       <h2>Realtidshändelser (debug)</h2>
@@ -49,5 +51,6 @@ function App() {
     </>
   )
 }
+
 
 export default App

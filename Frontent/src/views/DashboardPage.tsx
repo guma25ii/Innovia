@@ -10,7 +10,7 @@ import { useState } from "react"
 import type { Available } from "../components/ResourceCard"
 
 
-type BookingDataProps = {
+export type BookingDataProps = {
     id: number,
     title:string,
     date: string,

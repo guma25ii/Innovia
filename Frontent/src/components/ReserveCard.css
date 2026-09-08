@@ -6,7 +6,7 @@
 }
 
 .input, .selectValue, .timeValue{
-    color: grey;
+    color: black;
     font-size: 12px;
     margin: 0;
     border-radius: 8px;
@@ -34,11 +34,35 @@
     text-decoration: none;
     display: inline-block;
     width: 100%;
-
 }
 .timeGroup {
   display: flex;
   flex-direction: column;
   flex: 1;
   gap: 4px;
+}
+label{
+    margin: 0;
+    color: rgb(107, 106, 106);
+    font-size: medium;
+    font-weight: 400;
+}
+.toast{
+  position: fixed;
+  top: 70px;
+  right: 20px;
+  z-index: 1000;
+  background-color: white;
+  padding: 16px 20px;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+.successText {
+  color: #16a34a;
+  margin: 0;
+}
+
+.errorText {
+  color: #dc2626;
+  margin: 0;
 }

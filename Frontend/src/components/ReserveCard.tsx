@@ -47,7 +47,7 @@ function handleConfirm(){
     if(date === "" || startTime === "" || endTime === ""){
         setErrorMessage("Please fill in all fields")
         setSuccessMessage("");
-        return 
+        return
     }
 
     const newBooking: BookingDataProps = {
@@ -70,8 +70,8 @@ function handleConfirm(){
     <div className='reserveCard'>
         <label htmlFor="resourceType">Resource type</label>
         <select id='resourceType' className='selectValue' value={selectedResource} onChange={(e) => setSelectedResource(e.target.value)}>
-         {resourceOptions.map(item => ( 
-            <option 
+         {resourceOptions.map(item => (
+            <option
             key={item.id}
             title={item.title}>
             {item.title}</option>
@@ -81,7 +81,7 @@ function handleConfirm(){
         <input id='dateValue' type="date" className='timeValue' value={date} onChange={(e) => setDate(e.target.value)}/>
         <div className='timeContent'>
             <div className='timeGroup'>
-                <label htmlFor="startTime">Start Time</label> 
+                <label htmlFor="startTime">Start Time</label>
                 <input id='startTime' type="time" className='timeValue' value={startTime} onChange={(e) => setStartTime(e.target.value)}/>
             </div>
             <div className='timeGroup'>

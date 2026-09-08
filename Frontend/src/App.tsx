@@ -1,10 +1,19 @@
 import { useState } from 'react'
+import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import MainLayout from './views/MainLayout'
+import DashboardPage from './views/DashboardPage';
+import AdminPage from './views/AdminPage';
+import CalendarPage from './views/CalendarPage';
+import LoginPage from './views/LoginPage';
+import RegisteringPage from './views/Registering';
 import './App.css'
 import { useBookingEvents } from './ts/useBookingEvents'
 
 // TODO: hämta från inloggad användare när auth finns
 const CURRENT_USER_ID = '1'
 const CURRENT_USER_IS_ADMIN = true
+
+
 
 function App() {
   const [log, setLog] = useState<string[]>([])
@@ -21,12 +30,25 @@ function App() {
   )
 
   return (
-    <main>
+    <>
       <h1>Innovia</h1>
       <h2>Realtidshändelser (debug)</h2>
       <ul>{log.map((e, i) => <li key={i}>{e}</li>)}</ul>
-    </main>
+
+      <BrowserRouter>
+        <Routes>
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisteringPage />} />
+          <Route path="/" element={<MainLayout />}>
+            <Route index element={<DashboardPage />} />
+            <Route path="admin" element={<AdminPage />} />
+            <Route path="calendar" element={<CalendarPage />} />
+          </Route>
+        </Routes>
+      </BrowserRouter>
+    </>
   )
 }
+
 
 export default App

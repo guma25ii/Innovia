@@ -29,12 +29,15 @@ public class TokenService
                 user.Email!
             ),
             new Claim(
+                ClaimTypes.Role,
+                user.Role.ToString()
+            ),
+            new Claim(
                 JwtRegisteredClaimNames.Jti,
                 Guid.NewGuid().ToString()
             )
         };
-
-        var key = new SymmetricSecurityKey(
+            var key = new SymmetricSecurityKey(
             Encoding.UTF8.GetBytes(_configuration["Jwt:Key"]!)
         );
 

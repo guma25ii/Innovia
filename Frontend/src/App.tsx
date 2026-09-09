@@ -8,6 +8,8 @@ import LoginPage from './views/LoginPage';
 import RegisteringPage from './views/Registering';
 import './App.css'
 import { useBookingEvents } from './ts/useBookingEvents'
+import { AuthProvider } from './ts/types/AuthContext';
+import ProtectedRoute from './components/ProtectedRoute';
 
 // TODO: hämta från inloggad användare när auth finns
 const CURRENT_USER_ID = '1'
@@ -30,6 +32,7 @@ function App() {
   )
 
   return (
+    <AuthProvider>
     <>
       <h1>Innovia</h1>
       <h2>Realtidshändelser (debug)</h2>
@@ -41,12 +44,18 @@ function App() {
           <Route path="/register" element={<RegisteringPage />} />
           <Route path="/" element={<MainLayout />}>
             <Route index element={<DashboardPage />} />
-            <Route path="admin" element={<AdminPage />} />
+
+            <Route path="admin" element={ <ProtectedRoute requiredRole='Admin'>
+              <AdminPage/> 
+              </ProtectedRoute>} 
+              />
+            
             <Route path="calendar" element={<CalendarPage />} />
           </Route>
         </Routes>
       </BrowserRouter>
     </>
+    </AuthProvider>
   )
 }
 

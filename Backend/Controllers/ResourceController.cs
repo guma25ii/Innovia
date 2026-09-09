@@ -1,4 +1,6 @@
 using Backend.Data;
+using Backend.Dto;
+using Backend.Models;
 using Backend.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -18,7 +20,16 @@ public class ResourceControllerController(AppDbContext db, IBookingNotifier noti
     [HttpGet("resources")]
     public async Task<IActionResult> GetAllResources()
     {
-        var resources = await _db.Resources.ToListAsync();
+        var resources = await _db.Resources
+        .Select(r => new ResourceDto
+        {
+            Id = r.Id,
+            Name = r.Name,
+            Type = r.Type
+        })
+
+        .ToListAsync();
+
         return Ok(resources);
     }
 }

@@ -11,7 +11,7 @@ import {
 } from '@schedule-x/calendar'
 import '@schedule-x/theme-default/dist/index.css'
 
-import './CallenderView.css'
+import './CSS/CallenderView.css'
 import { createEventModalPlugin } from "@schedule-x/event-modal";
 import BookingModal from "../components/BookingModal";
 

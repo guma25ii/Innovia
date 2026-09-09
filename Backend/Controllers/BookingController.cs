@@ -5,6 +5,7 @@ using Backend.Models;
 using Backend.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace Backend.Controllers;
 
@@ -17,8 +18,22 @@ public class BookingController(AppDbContext db, IBookingNotifier notifier) : Con
     private readonly AppDbContext _db = db;
     private readonly IBookingNotifier _notifier = notifier;
 
+    [HttpGet]
+    public async Task<IActionResult> GetMyBookings()
+    {
 
-  [HttpGet("{id}")]
+        var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var isAdmin = User.IsInRole("Admin");
+
+        var bookings = isAdmin
+        ? await _db.Bookings.ToListAsync()
+        : await _db.Bookings.Where(b => b.UserId == currentUserId).ToListAsync();
+
+        return Ok(bookings);
+    }
+
+
+    [HttpGet("{id}")]
     public async Task<IActionResult> GetMyBooking(int id)
     {
         var booking = await _db.Bookings.FindAsync(id);

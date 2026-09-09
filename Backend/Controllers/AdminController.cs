@@ -54,26 +54,4 @@ public class AdminController(AppDbContext db, IBookingNotifier notifier, AdminSe
 
         return Ok(result);
     }
-
-
-    //Anrop för vad admin kan göra 
-
-    [Authorize (Roles = "Admin")]
-    [HttpGet("bookings")]
-    public async Task<IActionResult> GetAllBookings()
-    {
-        var bookings = await _db.Bookings.ToListAsync();
-        return Ok(bookings);
-    }
-
-
-    [Authorize (Roles = "Admin")]
-    [HttpGet("bookings/{id}")]
-    public async Task<IActionResult> GetUserBooking(int id)
-    {
-
-        var booking = await _db.Bookings.FindAsync(id);
-        if (booking is null) return NotFound();
-        return Ok(booking);
-    }
 }

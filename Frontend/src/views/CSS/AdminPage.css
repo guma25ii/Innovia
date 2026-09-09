@@ -1,0 +1,54 @@
+.summaryContent{
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    gap: 24px;
+    overflow-y: auto;
+}
+
+.summaryCardContent{
+    display: flex;
+    flex-direction: row;
+    gap: 32px;
+}
+
+.filterStatus{
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    width: auto;
+    border-radius: 12px;
+    padding: 10px;
+    gap: 10px;
+}      
+
+.filterControl{
+    padding: 10px;
+    width: 250px;
+    border-radius: 8px;
+    border: 1px solid rgb(229, 231, 235);
+    font-size: medium;
+}
+table{
+    width: 100%;
+    border-collapse: collapse;
+    background-color: white;
+    border-radius: 12px;
+    overflow: hidden;
+}
+th{
+    color: rgb(107, 106, 106);
+    font-size: 14px;
+    font-weight: 600;
+    margin: 0;
+    padding: 10px;
+    border-bottom: 1px solid rgb(192, 188, 188); 
+    text-align: left;
+}
+td{
+    padding: 10px;
+    border-bottom: 1px solid rgb(231, 231, 231); 
+    color: rgb(107, 106, 106);
+  font-size: small;
+}

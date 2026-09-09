@@ -1,4 +1,4 @@
-import './BookingCard.css'
+import './CSS/BookingCard.css'
 
 interface BookingCardProps{
     id: number

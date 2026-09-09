@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import './AdminPage.css'
+import './CSS/AdminPage.css'
 import SummaryCard from '../components/SummaryCard';
 import BookingSummary from '../components/BookingSummary';
 

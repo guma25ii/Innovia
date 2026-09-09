@@ -1,5 +1,5 @@
 import ReserveCard from "../components/ReserveCard"
-import './CalendarPage.css'
+import './CSS/CalendarPage.css'
 
 export default function CalendarPage() {
   return (

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import './ReserveCard.css'
+import './CSS/ReserveCard.css'
 import type { BookingDataProps } from '../views/DashboardPage'
 
 interface ResourceOptionsProps  {

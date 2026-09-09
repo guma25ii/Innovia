@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { apiLoggin } from "../ts/apiCalls/User.tsx";
-import "./LoginPage.css";
+import "./CSS/LoginPage.css";
 
 function LoginPage() {
 	const [password, setPassword] = useState("");

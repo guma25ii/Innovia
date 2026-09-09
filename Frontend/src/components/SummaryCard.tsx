@@ -1,4 +1,4 @@
-import './SummaryCard.css';
+import './CSS/SummaryCard.css';
 
 interface SummaryCardProps{
     title: string,

@@ -1,4 +1,4 @@
-import './OverviewCard.css';
+import './CSS/OverviewCard.css';
 
 interface OverviewCardProps{
     title: string;

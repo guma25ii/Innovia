@@ -1,4 +1,4 @@
-import './BookingSummary.css'
+import './CSS/BookingSummary.css'
 import type { Status } from '../views/AdminPage'
 
 interface BookingSummaryProps{

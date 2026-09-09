@@ -1,4 +1,4 @@
-import './ResourceCard.css';
+import './CSS/ResourceCard.css';
 
 export type Available = "Available" | "Limited Space" | "Fully Booked"
 

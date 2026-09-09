@@ -1,4 +1,4 @@
-import './DashboardPage.css'
+import './CSS/DashboardPage.css'
 import OverviewCard from "../components/OverviewCard"
 import ResourcesCard from "../components/ResourceCard"
 import hotDesksImg from '../assets/hot-desks.jpg';

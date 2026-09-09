@@ -1,4 +1,4 @@
-import './Sidebar.css';
+import './CSS/Sidebar.css';
 import logo from '../assets/logo.svg'
 import { Link, useLocation } from 'react-router-dom';
 

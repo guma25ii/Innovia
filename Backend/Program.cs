@@ -18,7 +18,10 @@ builder.Services.AddScoped<UserRepository>();
 builder.Services.AddScoped<UserService>();
 builder.Services.AddScoped<TokenService>();
 
-builder.Services.AddDbContext<AppDbContext>(o => o.UseInMemoryDatabase("innovia"));
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
+    ?? throw new InvalidOperationException("The DefaultConnection connection string is missing");
+
+builder.Services.AddDbContext<AppDbContext>(o => o.UseNpgsql(connectionString));
 builder.Services.AddSignalR();
 builder.Services.AddSingleton<IBookingNotifier, BookingNotifier>();
 
@@ -66,7 +69,9 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 
     using var scope = app.Services.CreateScope();
-    DbSeeder.Seed(scope.ServiceProvider.GetRequiredService<AppDbContext>());
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    db.Database.Migrate();
+    DbSeeder.Seed(db);
 }
 
 app.UseHttpsRedirection();

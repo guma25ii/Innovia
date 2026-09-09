@@ -50,6 +50,7 @@ public class UserService
         User createdUser = new User {
             Email = user.Email,
             UserName = user.UserName,
+            Role = Role.User
         };
 
         var hash = _hasher.HashPassword(createdUser, user.Password);

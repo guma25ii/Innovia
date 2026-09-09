@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Backend.Data;
 using Backend.Dto;
 using Backend.Models;
@@ -18,41 +19,57 @@ public class BookingController(AppDbContext db, IBookingNotifier notifier) : Con
 
 
   [HttpGet("{id}")]
-    public async Task<IActionResult> GetMyBookings(int id)
+    public async Task<IActionResult> GetMyBooking(int id)
     {
-
         var booking = await _db.Bookings.FindAsync(id);
         if (booking is null) return NotFound();
+
+        var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var isAdmin = User.IsInRole("Admin");
+        if (booking.UserId != currentUserId && !isAdmin)
+            return Forbid();
+
         return Ok(booking);
     }
 
     [HttpPost]
     public async Task<IActionResult> CreateBooking([FromBody] CreateBookingDto dto)
     {
+        var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
         var resource = await _db.Resources.FindAsync(dto.ResourceId);
         if (resource is null) return NotFound();
 
         var booking = new Booking
         {
-            UserId = dto.UserId,
+            UserId = currentUserId!,
             ResourceId = dto.ResourceId,
             Date = dto.Date,
             StartTime = dto.StartTime,
             EndTime = dto.EndTime
         };
+
         _db.Bookings.Add(booking);
         await _db.SaveChangesAsync();
         await _notifier.BookingCreated(ToDto(booking, resource.Name));
 
-        return Ok(booking);
+        return CreatedAtAction(nameof(GetMyBooking), new { id= booking.Id }, booking);
     }
 
     [HttpDelete("{id}")]
     public async Task<IActionResult> CancelBooking(int id)
     {
+        var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         var booking = await _db.Bookings.FindAsync(id);
-        if (booking is null) return NotFound();
+
+        if (booking is null)
+        {
+            return NotFound();
+        }
+
+        var isAdmin = User.IsInRole("Admin");
+        if (booking.UserId != currentUserId && !isAdmin)
+            return Forbid();
 
         _db.Bookings.Remove(booking);
         await _db.SaveChangesAsync();
@@ -67,7 +84,6 @@ public class BookingController(AppDbContext db, IBookingNotifier notifier) : Con
     {
         Id = b.Id,
         ResourceId = b.ResourceId,
-        UserId = b.UserId,
         ResourceName = resourceName,
         Date = b.Date,
         StartTime = b.StartTime,

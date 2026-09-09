@@ -21,7 +21,7 @@ public class AdminService
     {
         User? foundAdmin = await _repo.FindUserAsync(user.UserName);
 
-        if (foundAdmin == null || foundAdmin.PasswordHash == null)
+        if (foundAdmin == null || foundAdmin.PasswordHash == null || foundAdmin.Role != Role.Admin)
             throw new UnauthorizedAccessException("Invalid username or password");
 
         var correctPasword = _hasher.VerifyHashedPassword(

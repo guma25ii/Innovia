@@ -10,11 +10,11 @@ namespace Backend.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-public class AdminController(AppDbContext db, IBookingNotifier notifier, UserService service) : ControllerBase
+public class AdminController(AppDbContext db, IBookingNotifier notifier, AdminService service) : ControllerBase
 {
     private readonly AppDbContext _db = db;
     private readonly IBookingNotifier _notifier = notifier;
-    private readonly UserService _service = service;
+    private readonly AdminService _service = service;
 
     //Login för Admin
 
@@ -32,11 +32,34 @@ public class AdminController(AppDbContext db, IBookingNotifier notifier, UserSer
         }
     }
 
+    //Bara admin kan registrera ny admin
+    [Authorize (Roles = "Admin")]
+    [HttpPost("register")]
+    public async Task<IActionResult> Register([FromBody] CreateUserDto user)
+    {
+        try
+        {
+            await _service.RegisterUser(user);
+        }
+        catch (ArgumentException)
+        {
+            return StatusCode(409, "Invalid username or password");
+        }
+        LoginUserDto login = new LoginUserDto {
+            UserName = user.UserName,
+            Password = user.Password!,
+        };
+
+        LoginResponseDto result = await _service.LoginUser(login);
+
+        return Ok(result);
+    }
+
 
     //Anrop för vad admin kan göra 
 
-    [HttpGet("bookings")]
     [Authorize (Roles = "Admin")]
+    [HttpGet("bookings")]
     public async Task<IActionResult> GetAllBookings()
     {
         var bookings = await _db.Bookings.ToListAsync();
@@ -44,8 +67,8 @@ public class AdminController(AppDbContext db, IBookingNotifier notifier, UserSer
     }
 
 
-    [HttpGet("bookings/{id}")]
     [Authorize (Roles = "Admin")]
+    [HttpGet("bookings/{id}")]
     public async Task<IActionResult> GetUserBooking(int id)
     {
 

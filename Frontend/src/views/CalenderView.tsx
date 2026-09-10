@@ -9,15 +9,33 @@ import {
   createViewWeek,
   viewMonthGrid,
 } from '@schedule-x/calendar'
+import type { CalendarEventExternal } from "@schedule-x/calendar";
 import '@schedule-x/theme-default/dist/index.css'
 
 import './CSS/CallenderView.css'
 import { createEventModalPlugin } from "@schedule-x/event-modal";
 import BookingModal from "../components/BookingModal";
+import { apiGetAllBookings } from "../ts/apiCalls/Booking";
+import { toZonedDateTime } from "../ts/dateUtils";
+import { useBookingEvents } from "../ts/useBookingEvents";
+import type { BookingDto } from "../ts/signalr";
+
+// TODO: byt mot inloggad användare när frontend-token-issuen är klar (samma som i App.tsx)
+const CURRENT_USER_ID = '1'
+const CURRENT_USER_IS_ADMIN = true
+
+function toCalendarEvent(b: BookingDto): CalendarEventExternal {
+    return {
+        id: b.id,
+        title: b.resourceName || `Resurs ${b.resourceId}`,
+        start: globalThis.Temporal.ZonedDateTime.from(toZonedDateTime(b.date, b.startTime)),
+        end: globalThis.Temporal.ZonedDateTime.from(toZonedDateTime(b.date, b.endTime)),
+    }
+}
 
 export default function CalenderView(){
     const eventsService = useState(() => createEventsServicePlugin())[0]
-    
+
     const eventModal = createEventModalPlugin()
 
     const customComponents = {
@@ -41,48 +59,33 @@ export default function CalenderView(){
         defaultView: viewMonthGrid.name,
 
         views: [
-                createViewDay(), 
-                createViewWeekAgenda(), 
-                createViewWeek(), 
-                createViewMonthGrid(), 
+                createViewDay(),
+                createViewWeekAgenda(),
+                createViewWeek(),
+                createViewMonthGrid(),
                 createViewMonthAgenda()
             ],
-        
-        events: [
-        {
-            id: '1',
-            title: 'Event 1',
-            start: globalThis.Temporal.ZonedDateTime.from('2026-09-11T12:00:00+02:00[Europe/Stockholm]'),
-            end: globalThis.Temporal.ZonedDateTime.from('2026-09-11T13:30:00+02:00[Europe/Stockholm]'),
-        },
 
-        {
-            id: '2',
-            title: 'Event 2',
-            // Correct format: YYYY-MM-DDTHH:mm:ss±HH:mm[Time/Zone]
-            start: globalThis.Temporal.ZonedDateTime.from('2026-09-11T12:00:00+02:00[Europe/Stockholm]'),
-            end: globalThis.Temporal.ZonedDateTime.from('2026-09-11T13:30:00+02:00[Europe/Stockholm]'),
-        },
-
-        {
-            id: '3',
-            title: 'Event 3',
-            start: globalThis.Temporal.ZonedDateTime.from('2026-09-11T12:00:00+02:00[Europe/Stockholm]'),
-            end: globalThis.Temporal.ZonedDateTime.from('2026-09-11T13:30:00+02:00[Europe/Stockholm]'),
-        },
-        ],
+        events: [],
         plugins: [eventsService, eventModal]
     })
 
     useEffect(() => {
-        // get all events
-        eventsService.getAll()
+        apiGetAllBookings()
+            .then(bookings => eventsService.set(bookings.map(toCalendarEvent)))
+            .catch(console.error)
     }, [])
+
+    useBookingEvents({
+        onCreated: (b) => eventsService.add(toCalendarEvent(b)),
+        onCancelled: (b) => eventsService.remove(b.id),
+        onDeleted: (b) => eventsService.remove(b.id),
+    }, CURRENT_USER_ID, CURRENT_USER_IS_ADMIN)
 
     return(
         <div>
-            <ScheduleXCalendar 
-            calendarApp={calendar} 
+            <ScheduleXCalendar
+            calendarApp={calendar}
             customComponents={customComponents} />
         </div>
     )

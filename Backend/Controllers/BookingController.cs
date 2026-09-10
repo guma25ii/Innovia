@@ -18,6 +18,7 @@ public class BookingController(AppDbContext db, IBookingNotifier notifier) : Con
     private readonly AppDbContext _db = db;
     private readonly IBookingNotifier _notifier = notifier;
 
+
     [HttpGet]
     public async Task<IActionResult> GetMyBookings()
     {
@@ -28,6 +29,27 @@ public class BookingController(AppDbContext db, IBookingNotifier notifier) : Con
         var bookings = isAdmin
         ? await _db.Bookings.ToListAsync()
         : await _db.Bookings.Where(b => b.UserId == currentUserId).ToListAsync();
+
+        return Ok(bookings);
+    }
+
+    [HttpGet("all")]
+    public async Task<IActionResult> GetAllBookings()
+    {
+        var bookings = await _db.Bookings
+            .Join(_db.Resources,
+            b => b.ResourceId,
+            r => r.Id,
+            (b, r) => new BookingDto
+            {
+                Id = b.Id,
+                ResourceId = b.ResourceId,
+                ResourceName = r.Name,
+                Date = b.Date,
+                StartTime = b.StartTime,
+                EndTime = b.EndTime
+            })
+        .ToListAsync();
 
         return Ok(bookings);
     }

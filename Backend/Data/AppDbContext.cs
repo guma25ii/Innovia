@@ -19,4 +19,5 @@ public class AppDbContext : DbContext
         .Property(u => u.Role)
         .HasConversion<string>();
     }
+
 }

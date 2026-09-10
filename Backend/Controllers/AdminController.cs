@@ -10,9 +10,8 @@ namespace Backend.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-public class AdminController(AppDbContext db, IBookingNotifier notifier, AdminService service) : ControllerBase
+public class AdminController(IBookingNotifier notifier, AdminService service) : ControllerBase
 {
-    private readonly AppDbContext _db = db;
     private readonly IBookingNotifier _notifier = notifier;
     private readonly AdminService _service = service;
 

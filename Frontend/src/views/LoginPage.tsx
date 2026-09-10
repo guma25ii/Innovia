@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { apiLoggin } from "../ts/apiCalls/User.tsx";
 import "./CSS/LoginPage.css";
+import { Link } from "react-router-dom";
 
 function LoginPage() {
 	const [password, setPassword] = useState("");
@@ -55,6 +56,9 @@ function LoginPage() {
 					</div>
 					<button className="loginButton" type="submit">Sign in</button>
 				</form>
+				<p className="signUpText">Don´t have an organisation workspace yet? 
+					<Link to="/register" className="signUpLink" > Sign up</Link>
+					</p>
 			</section>
 		</main>
 	)

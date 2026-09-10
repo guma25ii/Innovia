@@ -2,7 +2,7 @@ import { createContext, useContext, useState, type ReactNode } from "react"
 
 
 
-export type UserRole = "Admin" | "User"
+export type UserRole = "Admin" | "User" | null;
 
 interface AuthContextType {
     userRole: UserRole,
@@ -19,7 +19,7 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined)
 
 export function AuthProvider({children}: AuthProviderProps) {
 
-    const [userRole, setUserRole] = useState<UserRole>("Admin")
+    const [userRole, setUserRole] = useState<UserRole>(null)
 
     return(
         <AuthContext value={{userRole, setUserRole}} >{children}

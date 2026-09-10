@@ -125,6 +125,17 @@
   outline-offset: 2px;
 }
 
+.signUpText{
+  color: #64748b;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+.signUpLink{
+  color: #2563eb;
+  text-decoration: none;
+  font-weight: 500;
+}
+
 @media (max-width: 520px) {
   .loginPage {
     padding: 20px;

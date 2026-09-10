@@ -8,9 +8,11 @@ import type { UserRole } from "../ts/types/AuthContext";
 
 interface ProtectedRouteProps {
     children: ReactNode,
-    requiredRole: UserRole
+    requiredRole?: UserRole
 }
 export default function ProtectedRoute({children, requiredRole}: ProtectedRouteProps) {
     const {userRole} = useAuth();
-    return userRole === requiredRole ? children : <Navigate to="/"/>
+    if(userRole === null) return <Navigate to="/login" />;
+    if(requiredRole && userRole !== requiredRole) return <Navigate to="/" />
+    return children;
 }

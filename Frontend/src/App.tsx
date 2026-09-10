@@ -42,14 +42,18 @@ function App() {
         <Routes>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisteringPage />} />
-          <Route path="/" element={<MainLayout />}>
-            <Route index element={<DashboardPage />} />
+          
+          <Route path="/" element={ 
+            <ProtectedRoute>
+            <MainLayout /> 
+            </ProtectedRoute>}>
 
             <Route path="admin" element={ <ProtectedRoute requiredRole='Admin'>
               <AdminPage/> 
               </ProtectedRoute>} 
               />
-            
+              
+            <Route index element={<DashboardPage />} />
             <Route path="calendar" element={<CalendarPage />} />
           </Route>
         </Routes>

@@ -1,43 +1,30 @@
 import { useEffect, useState } from 'react'
 import './CSS/ReserveCard.css'
 import type { BookingDataProps } from '../views/DashboardPage'
+import type { ResourceDto } from '../ts/apiCalls/Resource'
 
-interface ResourceOptionsProps  {
-    id: number,
-    name: string,
-    type: string
+
+
+interface CategoryProps {
+  categoryOptions: string[],
+  selectedCategory: string,
+  selectedResource: string,
+  setSelectedCategory: (setSelectedCategory: string) => void,
+  setSelectedResource: (setSelectedResource: string) => void,
+  filteredCategory: ResourceDto[]
 }
 
-export default function ReserveCard() {
 
-    const categoryOptions = ["Desk", "MeetingRoom", "VRHeadset", "AiServer"];
-
-    const [selectedCategory, setSelectedCategory] = useState<string>("Desk")
+export default function ReserveCard({categoryOptions, selectedCategory, selectedResource, filteredCategory, setSelectedResource, setSelectedCategory}: CategoryProps) {
 
 
-    const resourceOptions: ResourceOptionsProps[] = [
-        {id: 1, name: "Hot Desk #1", type: "Desk"},
-        {id: 2, name: "Hot Desk #2", type: "Desk" },
-        {id: 3, name: "Hot Desk #3", type: "Desk" },
-        {id: 4, name: "Boardroom #1", type: "MeetingRoom" },
-        {id: 5, name: "Boardroom #2", type: "MeetingRoom"  },
-        {id: 6, name: "Boardroom #3", type: "MeetingRoom"  },
-        {id: 7, name: "Boardroom #4", type: "MeetingRoom"  },
-        {id: 8, name: "VR Headset #1", type: "VrHeadset" },
-        {id: 9, name: "VR Headset #2", type: "VrHeadset"  },
-        {id: 10, name: "VR Headset #3", type: "VrHeadset"  },
-        {id: 11, name: "VR Headset #4", type: "VrHeadset"  },
-        {id: 12, name: "AI Server #1", type: "AiServer"}
-    ]
 
-    const [selectedResource, setSelectedResource] = useState<string>("");
+    
     const [date, setDate] = useState<string>("");
     const [startTime, setStartTime] = useState<string>("");
     const [endTime, setEndTime] = useState<string>("");
     const [errorMessage, setErrorMessage] = useState<string>("");
     const [successMessage, setSuccessMessage] = useState<string>("");
-
-    const filteredResources = resourceOptions.filter(r => r.type === selectedCategory);
 
     useEffect(() => {
         if(successMessage !== ""){
@@ -91,7 +78,7 @@ function handleConfirm(){
 
         <label htmlFor="resourceType">Resource</label>
         <select id='resourceType' className='selectValue' value={selectedResource} onChange={(e) => setSelectedResource(e.target.value)}>
-         {filteredResources.map(item => (
+         {filteredCategory.map(item => (
             <option
             key={item.id}
             value={item.name}

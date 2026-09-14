@@ -20,6 +20,11 @@ import { toZonedDateTime } from "../ts/dateUtils";
 import { useBookingEvents } from "../ts/useBookingEvents";
 import type { BookingDto } from "../ts/signalr";
 
+
+interface CategoryProps {
+  selectedResource: string
+}
+
 // TODO: byt mot inloggad användare när frontend-token-issuen är klar (samma som i App.tsx)
 const CURRENT_USER_ID = '1'
 const CURRENT_USER_IS_ADMIN = true
@@ -33,7 +38,7 @@ function toCalendarEvent(b: BookingDto): CalendarEventExternal {
     }
 }
 
-export default function CalenderView(){
+export default function CalenderView({selectedResource}: CategoryProps){
     const eventsService = useState(() => createEventsServicePlugin())[0]
 
     const eventModal = createEventModalPlugin()
@@ -72,9 +77,11 @@ export default function CalenderView(){
 
     useEffect(() => {
         apiGetAllBookings()
-            .then(bookings => eventsService.set(bookings.map(toCalendarEvent)))
+            .then(bookings => 
+                {const filtered = bookings.filter(b => b.resourceName === selectedResource)
+                eventsService.set(filtered.map(toCalendarEvent))})
             .catch(console.error)
-    }, [])
+    }, [selectedResource]);
 
     useBookingEvents({
         onCreated: (b) => eventsService.add(toCalendarEvent(b)),

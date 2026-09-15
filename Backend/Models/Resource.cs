@@ -1,5 +1,7 @@
-namespace Backend.Models;
+using System.Text.Json.Serialization;
 
+namespace Backend.Models;
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum ResourceType
 {
   MeetingRoom,

@@ -9,48 +9,48 @@ public partial class AddBookingFunctionTables : Migration
     protected override void Up(MigrationBuilder migrationBuilder)
     {
             migrationBuilder.Sql("""
-                CREATE TABLE available_times (
+                CREATE TABLE IF NOT EXISTS public.available_times (
                     id SERIAL PRIMARY KEY,
                     weekday INT NOT NULL,
                     start_time TIME NOT NULL,
                     end_time TIME NOT NULL
                 );
 
-                CREATE TABLE available_exceptions (
+                CREATE TABLE IF NOT EXISTS public.available_exceptions (
                     id SERIAL PRIMARY KEY,
                     date DATE NOT NULL,
                     is_available BOOLEAN NOT NULL,
                     start_time TIME,
                     end_time TIME
                 );
-
-                CREATE OR REPLACE FUNCTION monthly_seeding(input_date DATE)
-                RETURNS TABLE(available_time TIME)
-                LANGUAGE plpgsql
-                AS $$
-                BEGIN
-
-                END;
-                $$;
             """);
 
             migrationBuilder.Sql("""
-                INSERT INTO available_times (weekday, start_time, end_time)
-                VALUES
-                    (1, '08:00', '18:00'),
-                    (2, '08:00', '18:00'),
-                    (3, '08:00', '18:00'),
-                    (4, '08:00', '18:00'),
-                    (5, '08:00', '18:00');
+                INSERT INTO public.available_times (weekday, start_time, end_time)
+                SELECT seed.weekday, seed.start_time, seed.end_time
+                FROM (
+                    VALUES
+                        (1, TIME '08:00', TIME '18:00'),
+                        (2, TIME '08:00', TIME '18:00'),
+                        (3, TIME '08:00', TIME '18:00'),
+                        (4, TIME '08:00', TIME '18:00'),
+                        (5, TIME '08:00', TIME '18:00')
+                ) AS seed(weekday, start_time, end_time)
+                WHERE NOT EXISTS (
+                    SELECT 1
+                    FROM public.available_times AS existing
+                    WHERE existing.weekday = seed.weekday
+                      AND existing.start_time = seed.start_time
+                      AND existing.end_time = seed.end_time
+                );
             """);
     }
 
     protected override void Down(MigrationBuilder migrationBuilder)
     {
             migrationBuilder.Sql("""
-                DROP FUNCTION IF EXISTS monthly_seeding(DATE);
-                DROP TABLE IF EXISTS available_exceptions;
-                DROP TABLE IF EXISTS available_times;
+                DROP TABLE IF EXISTS public.available_exceptions;
+                DROP TABLE IF EXISTS public.available_times;
             """);
     }
 }

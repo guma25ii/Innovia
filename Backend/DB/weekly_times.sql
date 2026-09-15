@@ -1,44 +1,61 @@
 CREATE OR REPLACE FUNCTION
-public.weekly_times(input_date date)
-RETURNS TABLE(available_time TIME)
+public.weekly_times(
+    p_input_date date
+)
+RETURNS TABLE(
+    day_number int,
+    available_date date,
+    available_time time
+)
 LANGUAGE plpgsql
 AS $$
-
-    DECLARE
-        exception_row available_exceptions%ROWTYPE;
-        time_row available_times%ROWTYPE;
-
+DECLARE
+    current_date date;
+    exception_row public.available_exceptions%ROWTYPE;
 BEGIN
+    FOR current_date IN
+        SELECT day_date
+        FROM generate_series(
+            date_trunc('week', p_input_date)::DATE,
+            date_trunc('week', p_input_date)::DATE + 6,
+            interval '1 day'
+        ) AS dates(day_date)
+    LOOP
+        SELECT ae.*
+        INTO exception_row
+        FROM public.available_exceptions AS ae
+        WHERE ae.date = current_date;
 
-    SELECT *
-    INTO exception_row
-    FROM available_exceptions 
-    WHERE date = input_date ;
+        IF FOUND THEN
+            IF exception_row.is_available = false THEN
+                CONTINUE;
+            END IF;
 
+            RETURN QUERY
+            SELECT
+                extract(isodow FROM current_date)::int,
+                current_date,
+                slots.slot::time
+            FROM generate_series(
+                current_date + exception_row.start_time,
+                current_date + exception_row.end_time - interval '1 hour',
+                interval '1 hour'
+            ) AS slots(slot);
 
-    IF FOUND THEN
-
-        IF exception_row.is_available = FALSE THEN
-            RETURN;   
+        ELSE
+            RETURN QUERY
+            SELECT
+                extract(isodow FROM current_date)::int,
+                current_date,
+                slots.slot::time
+            FROM public.available_times AS at
+            CROSS JOIN LATERAL generate_series(
+                current_date + at.start_time,
+                current_date + at.end_time - interval '1 hour',
+                interval '1 hour'
+            ) AS slots(slot)
+            WHERE at.weekday = extract(isodow FROM current_date)::int;
         END IF;
-
-        RETURN QUERY
-        SELECT generate_series(
-            exception_row.start_time::TIME,
-            exception_row.end_time::TIME,
-            '1 hour'::INTERVAL
-        )::TIME;
-
-    END IF;
-
-    RETURN QUERY
-    SELECT generate_series(
-        start_time,
-        end_time,
-        '1 hour':: INTERVAL
-    )::TIME
-    FROM available_times
-    WHERE day = EXTRACT(DOW FROM input_date);
-
+    END LOOP;
 END;
-$$
+$$;

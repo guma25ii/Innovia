@@ -1,5 +1,5 @@
 CREATE OR REPLACE FUNCTION
-public.monthly_seeding(input_date date)
+public.weekly_times(input_date date)
 RETURNS TABLE(available_time TIME)
 LANGUAGE plpgsql
 AS $$

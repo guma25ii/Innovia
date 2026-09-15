@@ -9,5 +9,5 @@ public class BookingDto
   public string ResourceName { get; set; } = string.Empty;
   public DateOnly Date { get; set; }
   public TimeOnly StartTime { get; set; }
-  public int DurationHours { get; set; }
+  public TimeOnly EndTime { get; set; }
 }

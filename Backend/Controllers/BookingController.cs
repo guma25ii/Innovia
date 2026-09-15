@@ -61,7 +61,7 @@ public class BookingController(BookingService service, IBookingNotifier notifier
             ResourceId = dto.ResourceId,
             Date = dto.Date,
             StartTime = dto.StartTime,
-            DurationHours = dto.DurationHours
+            EndTime = dto.EndTime
         };
 
         var result = await _service.CreateBooking(booking);
@@ -74,12 +74,14 @@ public class BookingController(BookingService service, IBookingNotifier notifier
         }
         catch
         {
+           Console.WriteLine("Notification failed for created booking");
         }
 
         return CreatedAtAction(nameof(GetMyBooking), new { id= booking.Id }, booking);
     }
 
-    [HttpDelete("{id}")]
+
+  [HttpDelete("{id}")]
     public async Task<IActionResult> CancelBooking(int id)
     {
         var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -103,6 +105,7 @@ public class BookingController(BookingService service, IBookingNotifier notifier
         }
         catch
         {
+            Console.WriteLine("Notification failed for cancelbooking");
         }
 
         return NoContent();
@@ -115,7 +118,7 @@ public class BookingController(BookingService service, IBookingNotifier notifier
       ResourceName = resourceName,
       Date = b.Date,
       StartTime = b.StartTime,
-      DurationHours = b.DurationHours,
+      EndTime = b.EndTime,
   };
 
 }

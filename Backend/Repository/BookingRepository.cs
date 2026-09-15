@@ -31,15 +31,14 @@ public async Task<bool> CancelBooking(Booking booking)
     return true;
 }
 
-  public async Task<bool> HasConflictingBooking(int resourceId, DateOnly date, TimeOnly startTime, int durationHours)
+  public async Task<bool> HasConflictingBooking(int resourceId, DateOnly date, TimeOnly startTime, TimeOnly endTime)
   {
-    var endTime = startTime.AddHours(durationHours);
 
     return await _db.Bookings.AnyAsync(b =>
         b.ResourceId == resourceId &&
         b.Date == date &&
-        b.StartTime < endTime &&
-        b.StartTime.AddHours(b.DurationHours) > startTime);
+        startTime < b.EndTime &&
+        endTime > b.StartTime);
   }
 
 }

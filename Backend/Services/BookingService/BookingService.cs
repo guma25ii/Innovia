@@ -26,8 +26,11 @@ public class BookingService(BookingRepository repo)
     : BookingResult.Failure("Failed to save booking");
   }
   private async Task<string?> ValidateBooking(Booking booking)
-  {
-    if (booking.DurationHours <= 0)
+    {
+        if (!IsFullHour(booking.StartTime) || !IsFullHour(booking.EndTime))
+          return "Booking must start and end on full hours";
+            
+        if (booking.EndTime <= booking.StartTime)
       return "Starttime have to be before endtime";
 
     if (booking.Date < DateOnly.FromDateTime(DateTime.UtcNow) ||
@@ -36,15 +39,18 @@ public class BookingService(BookingRepository repo)
       return "Can not book already passed time";
 
     var hasConflict = await _repo.HasConflictingBooking(
-        booking.ResourceId, booking.Date, booking.StartTime, booking.DurationHours);
+        booking.ResourceId, booking.Date, booking.StartTime, booking.EndTime);
 
     if (hasConflict)
       return "Resource is already booked this time";
 
     return null;
-  }
-    
-  public async Task<BookingResult> CancelBooking(int id, string userId, bool isAdmin)
+    }
+
+    private static bool IsFullHour(TimeOnly time) => time.Minute == 0 && time.Second == 0; 
+
+
+    public async Task<BookingResult> CancelBooking(int id, string userId, bool isAdmin)
   {
     var booking = await _repo.GetById(id);
     if (booking is null)
@@ -64,7 +70,7 @@ public class BookingService(BookingRepository repo)
     public bool Succeeded { get; set; }
     public string? Error { get; set; }
 
-    public static BookingResult Success() => new();
+    public static BookingResult Success() => new() { Succeeded = true };
     public static BookingResult Failure(string error) => new() { Succeeded = false, Error = error };
   }
 }

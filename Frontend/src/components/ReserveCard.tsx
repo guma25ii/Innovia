@@ -4,20 +4,30 @@ import type { BookingDataProps } from '../views/DashboardPage'
 
 interface ResourceOptionsProps  {
     id: number,
-    title: string,
+    name: string,
+    type: string
 }
 
 export default function ReserveCard() {
 
+    const categoryOptions = ["Desk", "MeetingRoom", "VRHeadset", "AiServer"];
+
+    const [selectedCategory, setSelectedCategory] = useState<string>("Desk")
+
 
     const resourceOptions: ResourceOptionsProps[] = [
-        {id: 1, title: "Hot Desk #1" },
-        {id: 2, title: "Hot Desk #2" },
-        {id: 3, title: "Hot Desk #3" },
-        {id: 4, title: "BoardRoom #1" },
-        {id: 5, title: "BoardRoom #2" },
-        {id: 6, title: "VR Headset #1" },
-        {id: 7, title: "AI Server"}
+        {id: 1, name: "Hot Desk #1", type: "Desk"},
+        {id: 2, name: "Hot Desk #2", type: "Desk" },
+        {id: 3, name: "Hot Desk #3", type: "Desk" },
+        {id: 4, name: "Boardroom #1", type: "MeetingRoom" },
+        {id: 5, name: "Boardroom #2", type: "MeetingRoom"  },
+        {id: 6, name: "Boardroom #3", type: "MeetingRoom"  },
+        {id: 7, name: "Boardroom #4", type: "MeetingRoom"  },
+        {id: 8, name: "VR Headset #1", type: "VrHeadset" },
+        {id: 9, name: "VR Headset #2", type: "VrHeadset"  },
+        {id: 10, name: "VR Headset #3", type: "VrHeadset"  },
+        {id: 11, name: "VR Headset #4", type: "VrHeadset"  },
+        {id: 12, name: "AI Server #1", type: "AiServer"}
     ]
 
     const [selectedResource, setSelectedResource] = useState<string>("");
@@ -26,6 +36,8 @@ export default function ReserveCard() {
     const [endTime, setEndTime] = useState<string>("");
     const [errorMessage, setErrorMessage] = useState<string>("");
     const [successMessage, setSuccessMessage] = useState<string>("");
+
+    const filteredResources = resourceOptions.filter(r => r.type === selectedCategory);
 
     useEffect(() => {
         if(successMessage !== ""){
@@ -68,15 +80,26 @@ function handleConfirm(){
 
   return (
     <div className='reserveCard'>
-        <label htmlFor="resourceType">Resource type</label>
+        <label htmlFor="categoryType">Category</label>
+        <select id="categoryType" className='selectValue' value={selectedCategory} onChange={(e) => setSelectedCategory(e.target.value)}>
+            {categoryOptions.map(cat => (
+                <option 
+                key={cat}
+                value={cat}>{cat}</option>
+            ))}
+        </select>
+
+        <label htmlFor="resourceType">Resource</label>
         <select id='resourceType' className='selectValue' value={selectedResource} onChange={(e) => setSelectedResource(e.target.value)}>
-         {resourceOptions.map(item => (
+         {filteredResources.map(item => (
             <option
             key={item.id}
-            title={item.title}>
-            {item.title}</option>
+            value={item.name}
+            title={item.name}>
+            {item.name}</option>
          ))}
         </select>
+
         <label htmlFor="dateValue">Date</label>
         <input id='dateValue' type="date" className='timeValue' value={date} onChange={(e) => setDate(e.target.value)}/>
         <div className='timeContent'>

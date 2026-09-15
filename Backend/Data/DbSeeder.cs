@@ -13,7 +13,9 @@ public static class DbSeeder
             new Resource { Id = 1, Type = ResourceType.MeetingRoom, Name = "Mötesrum A" },
             new Resource { Id = 2, Type = ResourceType.MeetingRoom, Name = "Mötesrum B" },
             new Resource { Id = 3, Type = ResourceType.VRHeadset, Name = "VR-headset 1" },
-            new Resource { Id = 4, Type = ResourceType.AIServer, Name = "AI-server Alpha" }
+            new Resource { Id = 4, Type = ResourceType.AIServer, Name = "AI-server Alpha" },
+            new Resource { Id = 5, Type = ResourceType.Desk, Name = "Desk #1" },
+            new Resource { Id = 6, Type = ResourceType.Desk, Name = "Desk #2" }
             );
         }
 

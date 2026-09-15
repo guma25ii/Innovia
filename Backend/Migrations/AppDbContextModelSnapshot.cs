@@ -30,21 +30,17 @@ namespace Backend.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
-                    b.Property<int>("Date")
-                        .HasColumnType("integer");
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
 
-                    b.Property<int>("EndTime")
+                    b.Property<int>("DurationHours")
                         .HasColumnType("integer");
 
                     b.Property<int>("ResourceId")
                         .HasColumnType("integer");
 
-                    b.Property<string>("ResourceName")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<int>("StartTime")
-                        .HasColumnType("integer");
+                    b.Property<TimeOnly>("StartTime")
+                        .HasColumnType("time without time zone");
 
                     b.Property<string>("UserId")
                         .IsRequired()

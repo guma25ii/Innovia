@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import './CSS/AdminPage.css'
 import SummaryCard from '../components/SummaryCard';
 import BookingSummary from '../components/BookingSummary';
-import { apiGetAllBookings } from '../ts/apiCalls/Booking';
+import { apiDeleteBooking, apiGetAllBookings } from '../ts/apiCalls/Booking';
 
 
 
@@ -52,9 +52,21 @@ const filteredBookings = bookingRow.filter(booking => {
     return matchSearch && matchStatus && matchDates;
 
 })
-    function handleDelete(id: number){
-        setBookingRow(bookingRow.filter(booking => booking.id !== id))
+    async function handleDelete(id: number){
+        try{
+            await apiDeleteBooking(id);
+            setBookingRow(bookingRow.filter(booking => booking.id !== id))
+
+
+        }catch{
+            console.error("Failed to delete booking")
+        }
+        
+
     }
+
+
+
 
     useEffect(() => {
         async function fetchBookings() {

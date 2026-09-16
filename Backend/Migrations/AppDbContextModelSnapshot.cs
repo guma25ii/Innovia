@@ -33,8 +33,8 @@ namespace Backend.Migrations
                     b.Property<DateOnly>("Date")
                         .HasColumnType("date");
 
-                    b.Property<int>("DurationHours")
-                        .HasColumnType("integer");
+                    b.Property<TimeOnly>("EndTime")
+                        .HasColumnType("time without time zone");
 
                     b.Property<int>("ResourceId")
                         .HasColumnType("integer");

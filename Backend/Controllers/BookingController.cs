@@ -7,6 +7,7 @@ using Backend.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using static System.Runtime.InteropServices.JavaScript.JSType;
 
 namespace Backend.Controllers;
 
@@ -26,31 +27,17 @@ public class BookingController(BookingService service, IBookingNotifier notifier
     {
 
         var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        var isAdmin = User.IsInRole("Admin");
 
-        var bookings = await _service.ListBookings(currentUserId!, isAdmin);
+        var bookings = await _service.ListBookings(currentUserId!);
 
         return Ok(bookings);
     }
 
     [HttpGet("all")]
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> GetAllBookings()
     {
-        var bookings = await _db.Bookings
-            .Join(_db.Resources,
-            b => b.ResourceId,
-            r => r.Id,
-            (b, r) => new BookingDto
-            {
-                Id = b.Id,
-                ResourceId = b.ResourceId,
-                ResourceName = r.Name,
-                Date = b.Date,
-                StartTime = b.StartTime,
-                EndTime = b.EndTime
-            })
-        .ToListAsync();
-
+        var bookings = await _service.ListAllBookingsWithDetails();
         return Ok(bookings);
     }
 
@@ -73,6 +60,7 @@ public class BookingController(BookingService service, IBookingNotifier notifier
     public async Task<IActionResult> CreateBooking([FromBody] CreateBookingDto dto)
     {
         var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var currentUserName = User.FindFirstValue(ClaimTypes.Name);
 
         var resource = await _resource.GetById(dto.ResourceId);
         if (resource is null) return NotFound();
@@ -92,18 +80,19 @@ public class BookingController(BookingService service, IBookingNotifier notifier
 
         try
         {
-            await _notifier.BookingCreated(ToDto(booking, resource.Name));
+            await _notifier.BookingCreated(ToDto(booking, resource.Name, currentUserName ?? ""));
         }
         catch
         {
-           Console.WriteLine("Notification failed for created booking");
+            Console.WriteLine("Notification failed for created booking");
         }
 
-        return CreatedAtAction(nameof(GetMyBooking), new { id= booking.Id }, booking);
+        var bookingDto = ToDto(booking, resource.Name, currentUserName ?? "");
+        return CreatedAtAction(nameof(GetMyBooking), new { id= booking.Id }, bookingDto);
     }
 
 
-  [HttpDelete("{id}")]
+    [HttpDelete("{id}")]
     public async Task<IActionResult> CancelBooking(int id)
     {
         var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -123,7 +112,7 @@ public class BookingController(BookingService service, IBookingNotifier notifier
 
         try
         {
-            await _notifier.BookingCancelled(ToDto(booking, resource?.Name ?? ""));
+            await _notifier.BookingCancelled(ToDto(booking, resource.Name, resource?.Name ?? ""));
         }
         catch
         {
@@ -133,9 +122,19 @@ public class BookingController(BookingService service, IBookingNotifier notifier
         return NoContent();
     }
 
-  private static BookingDto ToDto(Booking b, string resourceName) => new()
+    [HttpGet("weekly-times")]
+    public async Task<IActionResult> GetWeeklyTimes([FromQuery] DateOnly date)
+    {
+        var times = await _service.GetWeeklyTimes(date);
+        return Ok(times);
+
+    }
+
+  private static BookingDto ToDto(Booking b, string resourceName, string userName) => new()
   {
       Id = b.Id,
+      UserId = b.UserId,
+      UserName = userName,
       ResourceId = b.ResourceId,
       ResourceName = resourceName,
       Date = b.Date,

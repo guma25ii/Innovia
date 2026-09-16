@@ -1,7 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import './CSS/AdminPage.css'
 import SummaryCard from '../components/SummaryCard';
 import BookingSummary from '../components/BookingSummary';
+import { apiGetAllBookings } from '../ts/apiCalls/Booking';
+
+
+
 
 interface AdminDataProps{
     id: number
@@ -16,58 +20,54 @@ type FilterData = "All" | "Booked" | "Cancelled";
 
 type BookingRowDataProps = {
     id: number,
-    employeeName: string,
-    employeeEmail: string,
-    bookingDate: string,
+    userId: string,
+    date: string,
     startTime: string,
     endTime: string,
-    resourceBooked: string,
+    resourceName: string,
     status: Status
 }
 
 
 
 export default function AdminPage() {
-    const [bookingRow, setBookingRow] = useState<BookingRowDataProps[]>([
-     {id: 1, employeeName: "Sara", employeeEmail: "saraharenemail@email.com", bookingDate: "2026-09-19", startTime: "12:00", endTime: "13:00", resourceBooked: "Hot Desk #4", status: "Booked" },
-     {id: 2, employeeName: "Bigfot", employeeEmail: "Bigfotharenemail@email.com", bookingDate: "2026-08-14", startTime: "13:00", endTime: "14:00", resourceBooked: "Meeting Room", status: "Booked" },
-     {id: 3, employeeName: "Dracula", employeeEmail: "Draculaharenemail@email.com", bookingDate: "2026-09-10", startTime: "10:00", endTime: "13:00", resourceBooked: "VR Headset", status: "Booked" },
-     {id: 4, employeeName: "Bengt", employeeEmail: "Bengtharenemail@email.com", bookingDate: "2026-09-12", startTime: "17:00", endTime: "19:00", resourceBooked: "Hot Desk #1", status: "Booked" },
-     {id: 5, employeeName: "Bamse", employeeEmail: "Bamseharenemail@email.com", bookingDate: "2026-11-09", startTime: "12:00", endTime: "15:00", resourceBooked: "Boardroom", status: "Cancelled" },
-     {id: 6, employeeName: "Gerd", employeeEmail: "Gerdharenemail@email.com", bookingDate: "2026-12-24", startTime: "09:00", endTime: "11:00", resourceBooked: "AI Server", status: "Booked" },
-    ])
+
+    
+    const [bookingRow, setBookingRow] = useState<BookingRowDataProps[]>([]);
 
     const [summary] = useState<AdminDataProps[]>([
     {id: 1, title: "Total Bookings Today", value: 12},
     {id: 2, title: "Cancelled Bookings", value: 12}
     ]);
-
     const [filterStatus, setFilterStatus] = useState<FilterData>("All");
-
     const [searchTerm, setSearchTerm] = useState("");
-
     const [endDate, setEndDate] = useState<string>();
-
     const [startDate, setStartDate] = useState<string>();
 
-
-
-
-
-
 const filteredBookings = bookingRow.filter(booking => {
-    const matchSearch = booking.employeeName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    booking.resourceBooked.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchSearch = booking.userId.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    booking.resourceName.toLowerCase().includes(searchTerm.toLowerCase());
     const matchStatus = filterStatus === "All" || booking.status === filterStatus;
-    const matchDates = (!startDate || booking.bookingDate >= startDate) && (!endDate || booking.bookingDate <= endDate);
+    const matchDates = (!startDate || booking.date >= startDate) && (!endDate || booking.date <= endDate);
     return matchSearch && matchStatus && matchDates;
-
 
 })
     function handleDelete(id: number){
         setBookingRow(bookingRow.filter(booking => booking.id !== id))
     }
 
+    useEffect(() => {
+        async function fetchBookings() {
+            const data = await  apiGetAllBookings();
+            const withStatus = data.map(booking => ({
+                ...booking, status: "Booked" as Status
+            }));
+            
+                setBookingRow(withStatus)
+        }
+        fetchBookings();
+
+    },[])
 
 
   return (
@@ -107,12 +107,11 @@ const filteredBookings = bookingRow.filter(booking => {
                 <BookingSummary
                 key={booking.id}
                 id={booking.id}
-                employeeName={booking.employeeName}
-                employeeEmail={booking.employeeEmail}
-                bookingDate={booking.bookingDate}
+                userId={booking.userId}
+                date={booking.date}
                 startTime={booking.startTime}
                 endTime={booking.endTime}
-                resourceBooked={booking.resourceBooked}
+                resourceName={booking.resourceName}
                 status={booking.status}
                 onDelete={handleDelete}
                 />

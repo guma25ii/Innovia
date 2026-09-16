@@ -3,18 +3,17 @@ import type { Status } from '../views/AdminPage'
 
 interface BookingSummaryProps{
     id: number,
-    employeeName: string,
-    employeeEmail: string,
-    bookingDate: string,
+    userId: string,
+    date: string,
     startTime: string,
     endTime: string,
-    resourceBooked: string,
+    resourceName: string,
     status: Status,
     onDelete: (id: number) => void;
 }
 
 
-export default function BookingSummary({id, employeeName, employeeEmail, bookingDate, startTime, endTime, resourceBooked, status, onDelete}: BookingSummaryProps) {
+export default function BookingSummary({id, userId, date, startTime, endTime, resourceName, status, onDelete}: BookingSummaryProps) {
     
     function getStatusClass(status: Status){
        if(status === "Booked") return "statusBooked"
@@ -24,12 +23,11 @@ export default function BookingSummary({id, employeeName, employeeEmail, booking
     return (
         <tr className='SummaryCard'>
             <td>    
-                <div className="employeeName">{employeeName}</div>
-                <div className="employeeEmail">{employeeEmail}</div></td>
-            <td>{bookingDate}</td>
+                <div className="employeeEmail">{userId}</div></td>
+            <td>{date}</td>
             <td>{startTime} - {endTime}</td>
             <td>
-                <span className='resourceBooked'>{resourceBooked}</span></td>
+                <span className='resourceBooked'>{resourceName}</span></td>
             <td>
                 <span className={getStatusClass(status)}>{status}</span>
             </td>

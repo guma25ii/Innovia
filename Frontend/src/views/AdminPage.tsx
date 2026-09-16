@@ -5,18 +5,13 @@ import BookingSummary from '../components/BookingSummary';
 import { apiDeleteBooking, apiGetAllBookings } from '../ts/apiCalls/Booking';
 
 
-
-
 interface AdminDataProps{
     id: number
-    title: string,
-    value: number
-
+    title: string
 }
 
-export type Status = "Booked" | "Cancelled";
+export type Status = "Booked";
 
-type FilterData = "All" | "Booked" | "Cancelled";
 
 type BookingRowDataProps = {
     id: number,
@@ -28,47 +23,39 @@ type BookingRowDataProps = {
     status: Status
 }
 
-
-
 export default function AdminPage() {
 
     
     const [bookingRow, setBookingRow] = useState<BookingRowDataProps[]>([]);
-
-    const [summary] = useState<AdminDataProps[]>([
-    {id: 1, title: "Total Bookings Today", value: 12},
-    {id: 2, title: "Cancelled Bookings", value: 12}
-    ]);
-    const [filterStatus, setFilterStatus] = useState<FilterData>("All");
     const [searchTerm, setSearchTerm] = useState("");
     const [endDate, setEndDate] = useState<string>();
     const [startDate, setStartDate] = useState<string>();
+    const [errorMessage, setErrorMessage] = useState<string>("");
 
 const filteredBookings = bookingRow.filter(booking => {
     const matchSearch = booking.userId.toLowerCase().includes(searchTerm.toLowerCase()) ||
     booking.resourceName.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchStatus = filterStatus === "All" || booking.status === filterStatus;
     const matchDates = (!startDate || booking.date >= startDate) && (!endDate || booking.date <= endDate);
-    return matchSearch && matchStatus && matchDates;
-
+    return matchSearch && matchDates;
 })
+    const today = new Date().toISOString().split("T")[0];
+    const bookingsToday = bookingRow.filter(booking => booking.date === today).length;
+    const [summary] = useState<AdminDataProps[]>([
+    {id: 1, title: "Total Bookings Today"}
+    ]);
+
     async function handleDelete(id: number){
         try{
             await apiDeleteBooking(id);
             setBookingRow(bookingRow.filter(booking => booking.id !== id))
-
-
         }catch{
-            console.error("Failed to delete booking")
+            console.error("Failed to delete booking");
+            setErrorMessage("Kunde inte ta bort bokningen");
         }
-        
-
     }
-
-
-
-
+    
     useEffect(() => {
+        
         async function fetchBookings() {
             const data = await  apiGetAllBookings();
             const withStatus = data.map(booking => ({
@@ -78,9 +65,16 @@ const filteredBookings = bookingRow.filter(booking => {
                 setBookingRow(withStatus)
         }
         fetchBookings();
-
     },[])
 
+        useEffect(() => {
+
+        if(errorMessage !== ""){
+            const timerError = setTimeout(() => (setErrorMessage("")),3000)
+            return () => {
+            clearTimeout(timerError)
+        }
+        }},[errorMessage])
 
   return (
     <div className='summaryContent'>
@@ -90,16 +84,12 @@ const filteredBookings = bookingRow.filter(booking => {
         <SummaryCard 
         key={item.id}
         title={item.title}
-        value={item.value}/>
+        value={bookingsToday}
+        />
         ))}
         </div>
        <div className='filterStatus'>
         <input type="text" className='filterControl'  placeholder='Search Employee or Room' value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)}/>
-        <select value={filterStatus} onChange={(e) => setFilterStatus(e.target.value as FilterData)} className='filterControl'>
-            <option value="All">All Statuses</option>
-            <option value="Booked">Booked</option>
-            <option value="Cancelled">Cancelled</option>
-        </select>
         <input type="date" value={startDate ?? ""} onChange={(e) => setStartDate(e.target.value)} className='filterControl'/>
         <input type="date" value={endDate ?? ""} onChange={(e) => setEndDate(e.target.value)} className='filterControl'/>
        </div>
@@ -130,6 +120,9 @@ const filteredBookings = bookingRow.filter(booking => {
             ))}
         </tbody>
        </table>
+            <div className='toast'>
+            {errorMessage && <p className='errorText'>{errorMessage}</p>}
+        </div>
     </div>
   )
 }

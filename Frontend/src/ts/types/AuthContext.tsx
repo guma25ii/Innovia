@@ -21,7 +21,7 @@ export function AuthProvider({children}: AuthProviderProps) {
 
 
     //Ändra till User, null , Admin för att se de olika alternativen för de olika rättigheterna i sidorna
-    const [userRole, setUserRole] = useState<UserRole>("Admin")
+    const [userRole, setUserRole] = useState<UserRole>(null)
 
     return(
         <AuthContext value={{userRole, setUserRole}} >{children}

@@ -15,10 +15,11 @@ import '@schedule-x/theme-default/dist/index.css'
 import './CSS/CallenderView.css'
 import { createEventModalPlugin } from "@schedule-x/event-modal";
 import BookingModal from "../components/BookingModal";
-import { apiGetAllBookings } from "../ts/apiCalls/Booking";
+import { apiGetAllBookings, apiGetMyBookings } from "../ts/apiCalls/Booking";
 import { toZonedDateTime } from "../ts/dateUtils";
 import { useBookingEvents } from "../ts/useBookingEvents";
 import type { BookingDto } from "../ts/signalr";
+import { useAuth, type UserRole } from "../ts/types/AuthContext";
 
 
 interface CategoryProps {
@@ -30,6 +31,8 @@ const CURRENT_USER_ID = '1'
 const CURRENT_USER_IS_ADMIN = true
 
 function toCalendarEvent(b: BookingDto): CalendarEventExternal {
+
+
     return {
         id: b.id,
         title: b.resourceName || `Resurs ${b.resourceId}`,
@@ -39,6 +42,8 @@ function toCalendarEvent(b: BookingDto): CalendarEventExternal {
 }
 
 export default function CalenderView({selectedResource}: CategoryProps){
+    const authContext = useAuth();
+
     const eventsService = useState(() => createEventsServicePlugin())[0]
 
     const eventModal = createEventModalPlugin()
@@ -76,11 +81,23 @@ export default function CalenderView({selectedResource}: CategoryProps){
     })
 
     useEffect(() => {
-        apiGetAllBookings()
-            .then(bookings => 
-                {const filtered = bookings.filter(b => b.resourceName === selectedResource)
-                eventsService.set(filtered.map(toCalendarEvent))})
+        if(authContext.userRole === "Admin"){
+            apiGetAllBookings()
+            .then(bookings => {
+                const filtered = bookings.filter(b => b.resourceName === selectedResource)
+                eventsService.set(filtered.map(b => toCalendarEvent(b)))
+            })
             .catch(console.error)
+        }
+
+        if(authContext.userRole === "User"){
+            console.log("hello");
+            apiGetMyBookings()
+            .then(bookings => {
+                const filtered = bookings.filter(b => b.resourceName === selectedResource)
+                eventsService.set(filtered.map(b => toCalendarEvent(b)))
+            })
+        }
     }, [selectedResource]);
 
     useBookingEvents({

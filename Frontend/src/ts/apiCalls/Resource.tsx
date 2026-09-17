@@ -11,7 +11,7 @@ export interface ResourceDto  {
 export async function apiGetAllResources(): Promise<ResourceDto[]>{
     const token = localStorage.getItem("token");
 
-    const response = await axios.get<ResourceDto[]>("/api/resourcecontroller/resources", {
+    const response = await axios.get<ResourceDto[]>("/api/Resource", {
         headers: token ? { Authorization: `Bearer ${token}` } : undefined,
     });
 return response.data

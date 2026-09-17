@@ -1,17 +1,23 @@
 using Backend.Models;
+using Backend.Dto;
 public class BookingService(BookingRepository repo)
 {
   private readonly BookingRepository _repo = repo;
 
-  public async Task<IEnumerable<Booking?>> ListBookings(string userId, bool isAdmin)
+  public async Task<IEnumerable<Booking?>> ListBookings(string userId)
   {
     var allbookings = await _repo.ListBookings();
-    return isAdmin ? allbookings : allbookings.Where(b => b.UserId == userId);
+    return allbookings.Where(b => b.UserId == userId);
   }
 
   public async Task<Booking?> GetBooking(int id)
   {
     return await _repo.GetById(id);
+  }
+
+    public async Task<List<WeeklyTimeDto>> GetWeeklyTimes(DateOnly date)
+  {
+    return await _repo.GetWeeklyTimes(date);
   }
 
   public async Task<BookingResult> CreateBooking(Booking bookingToCreate)
@@ -25,11 +31,17 @@ public class BookingService(BookingRepository repo)
     ? BookingResult.Success()
     : BookingResult.Failure("Failed to save booking");
   }
+
+  public async Task<List<BookingDto>> ListAllBookingsWithDetails()
+{
+    return await _repo.ListAllBookingsWithDetails();
+}
+
   private async Task<string?> ValidateBooking(Booking booking)
     {
         if (!IsFullHour(booking.StartTime) || !IsFullHour(booking.EndTime))
           return "Booking must start and end on full hours";
-            
+
         if (booking.EndTime <= booking.StartTime)
       return "Starttime have to be before endtime";
 

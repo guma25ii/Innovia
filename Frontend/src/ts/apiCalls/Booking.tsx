@@ -1,28 +1,7 @@
 import axios from "axios";
-
-export interface BookingDto {
-  id: number
-  resourceId: number
-  userId: string
-  resourceName: string
-  date: string
-  startTime: string
-  endTime: string
-}
-
-export interface CreateBookingDto {
-  resourceId: number
-  name: string
-  date: string
-  startTime: string
-  endTime: string
-}
-
-export interface WeeklyTimeDto {
-  dayNumber: number
-  availableDate: string
-  availableTime: string
-}
+import type { BookingDto } from "../dto/BookingDto";
+import type { CreateBookingDto } from "../dto/CreateBookingDto";
+import type { WeeklyTimeDto } from "../dto/WeeklyTimeDto";
 
 export async function apiGetAllBookings(): Promise<BookingDto[]> {
     const token = localStorage.getItem("token");

@@ -16,10 +16,10 @@ import './CSS/CallenderView.css'
 import { createEventModalPlugin } from "@schedule-x/event-modal";
 import BookingModal from "../components/BookingModal";
 import { apiGetAllBookings, apiGetMyBookings } from "../ts/apiCalls/Booking";
-import { toZonedDateTime } from "../ts/dateUtils";
+import { toZonedDateTime, toZonedDateTimeFromStrings } from "../ts/dateUtils";
 import { useBookingEvents } from "../ts/useBookingEvents";
-import type { BookingDto } from "../ts/signalr";
-import { useAuth, type UserRole } from "../ts/types/AuthContext";
+import { useAuth } from "../ts/types/AuthContext";
+import type { BookingDto } from "../ts/dto/BookingDto";
 
 
 interface CategoryProps {
@@ -36,8 +36,8 @@ function toCalendarEvent(b: BookingDto): CalendarEventExternal {
     return {
         id: b.id,
         title: b.resourceName || `Resurs ${b.resourceId}`,
-        start: globalThis.Temporal.ZonedDateTime.from(toZonedDateTime(b.date, b.startTime)),
-        end: globalThis.Temporal.ZonedDateTime.from(toZonedDateTime(b.date, b.endTime)),
+        start: globalThis.Temporal.ZonedDateTime.from(toZonedDateTimeFromStrings(b.date, b.startTime)),
+        end: globalThis.Temporal.ZonedDateTime.from(toZonedDateTimeFromStrings(b.date, b.endTime)),
     }
 }
 
@@ -91,7 +91,6 @@ export default function CalenderView({selectedResource}: CategoryProps){
         }
 
         if(authContext.userRole === "User"){
-            console.log("hello");
             apiGetMyBookings()
             .then(bookings => {
                 const filtered = bookings.filter(b => b.resourceName === selectedResource)

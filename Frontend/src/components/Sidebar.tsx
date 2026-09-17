@@ -1,6 +1,6 @@
 import './CSS/Sidebar.css';
 import logo from '../assets/logo.svg'
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../ts/types/AuthContext';
 
 
@@ -11,8 +11,17 @@ interface SideBarProps {
 
 
 export default function SideBar({userName}: SideBarProps) {
-    const {userRole} = useAuth();
+    const navigate = useNavigate()
+    const {userRole, setUserRole, setUserName: setAuthUserName} = useAuth();
     const location = useLocation();
+
+
+    const handleLogout =()=> {
+        localStorage.removeItem("token");
+        setUserRole(null);
+        setAuthUserName("");
+        navigate("/login");
+    }
 
   return (
         <div className="sidebar">
@@ -32,9 +41,12 @@ export default function SideBar({userName}: SideBarProps) {
                         <Link to="/admin" className={location.pathname === "/admin" ? "sidebarLink sidebarLinkActive" : "sidebarLink"}>Bookings</Link>
                     </li>
                     )}
-
+                        
                 </ul>
             </nav>
+            <div className='logoutContainer'>
+            <button className='logoutBtn' onClick={handleLogout}>Logout</button>
+            </div>
             <div className='sidebarUser'>
                 <h3>{userName}</h3>
             </div>

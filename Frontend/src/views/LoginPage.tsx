@@ -10,10 +10,12 @@ import { useAuth, type UserRole } from "../ts/types/AuthContext.tsx";
 
 
 const ROLE_CLAIM = "http://schemas.microsoft.com/ws/2008/06/identity/claims/role";
+const NAME_CLAIM ="unique_name"
 function LoginPage() {
 
+
 	const navigate = useNavigate();
-	const { setUserRole } = useAuth();
+	const { setUserRole, setUserName: setAuthUserName } = useAuth();
 	const [password, setPassword] = useState("");
 	const [username, setUserName] = useState("");
 	const [errorMessage, setErrorMessage]= useState<string>("")
@@ -25,6 +27,8 @@ function LoginPage() {
 			const decoded = jwtDecode<Record<string, string>>(result.accessToken);
 			const role = decoded[ROLE_CLAIM] as UserRole;
 			setUserRole(role);
+			const name = decoded[NAME_CLAIM]
+			setAuthUserName(name)
 			setErrorMessage("");
 			navigate("/")
 			return result;

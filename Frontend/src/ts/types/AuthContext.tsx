@@ -7,6 +7,8 @@ export type UserRole = "Admin" | "User" | null;
 interface AuthContextType {
     userRole: UserRole,
     setUserRole:(role: UserRole) => void
+    userName: string,
+    setUserName: (userName: string) => void
 }
 
 interface AuthProviderProps{
@@ -18,13 +20,13 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined)
 
 
 export function AuthProvider({children}: AuthProviderProps) {
+    const [userName, setUserName] = useState<string>("");
 
 
-    //Ändra till User, null , Admin för att se de olika alternativen för de olika rättigheterna i sidorna
     const [userRole, setUserRole] = useState<UserRole>(null)
 
     return(
-        <AuthContext value={{userRole, setUserRole}} >{children}
+        <AuthContext value={{userRole, setUserRole, userName, setUserName}} >{children}
         </AuthContext>
     )
 }

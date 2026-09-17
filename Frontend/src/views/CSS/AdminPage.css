@@ -52,3 +52,17 @@ td{
     color: rgb(107, 106, 106);
   font-size: small;
 }
+.toast{
+  position: fixed;
+  top: 70px;
+  right: 20px;
+  z-index: 1000;
+  background-color: white;
+  padding: 16px 20px;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+.errorText {
+  color: #dc2626;
+  margin: 0;
+}

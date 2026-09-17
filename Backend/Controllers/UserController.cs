@@ -12,6 +12,7 @@ public class UserController : ControllerBase
 
     public UserController(UserService service) => _service = service;
 
+    //login för en user
     [HttpPost("login")]
     public async Task<IActionResult> Login([FromBody] LoginUserDto user)
     {
@@ -26,6 +27,7 @@ public class UserController : ControllerBase
         }
     }
 
+    //registrering för en user
     [HttpPost("register")]
     public async Task<IActionResult> Register([FromBody] CreateUserDto user)
     {

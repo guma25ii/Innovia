@@ -7,11 +7,6 @@ public class BookingRepository(AppDbContext db)
 {
   private readonly AppDbContext _db = db;
 
-  public async Task<List<Booking>> ListBookings()
-  {
-    return await _db.Bookings.ToListAsync();
-  }
-
     public async Task<List<WeeklyTimeDto>> GetWeeklyTimes(DateOnly inputDate)
 {
     return await _db.Set<WeeklyTimeDto>()
@@ -28,13 +23,36 @@ public class BookingRepository(AppDbContext db)
   }
 
   public async Task<Booking?> GetById(int id)
-  {
-    return await _db.Bookings.FindAsync(id);
-  }
-
-public async Task<List<BookingDto>> ListAllBookingsWithDetails()
 {
-    return await _db.Bookings
+    return await _db.Bookings.FindAsync(id);
+}
+
+
+public async Task<BookingDto?> GetByIdWithDetails(int id, string? userId = null)
+{
+    var query = _db.Bookings.Where(b => b.Id == id && (userId == null || b.UserId == userId));
+
+    return await query
+        .Join(_db.Resources, b => b.ResourceId, r => r.Id, (b, r) => new { b, r })
+        .Join(_db.Users, br => br.b.UserId, u => u.Id, (br, u) => new BookingDto
+        {
+            Id = br.b.Id,
+            UserId = br.b.UserId,
+            UserName = u.UserName!,
+            ResourceId = br.b.ResourceId,
+            ResourceName = br.r.Name,
+            Date = br.b.Date,
+            StartTime = br.b.StartTime,
+            EndTime = br.b.EndTime
+        })
+        .FirstOrDefaultAsync();
+}
+
+public async Task<List<BookingDto>> ListAllBookingsWithDetails(string? userId=null)
+  {
+    var query = _db.Bookings.Where(b => userId == null || b.UserId == userId);
+
+    return await query
         .Join(_db.Resources,
             b => b.ResourceId,
             r => r.Id,
@@ -46,7 +64,7 @@ public async Task<List<BookingDto>> ListAllBookingsWithDetails()
             {
                 Id = br.b.Id,
                 UserId = br.b.UserId,
-                UserName = u.UserName,
+                UserName = u.UserName!,
                 ResourceId = br.b.ResourceId,
                 ResourceName = br.r.Name,
                 Date = br.b.Date,

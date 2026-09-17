@@ -4,17 +4,6 @@ public class BookingService(BookingRepository repo)
 {
   private readonly BookingRepository _repo = repo;
 
-  public async Task<IEnumerable<Booking?>> ListBookings(string userId)
-  {
-    var allbookings = await _repo.ListBookings();
-    return allbookings.Where(b => b.UserId == userId);
-  }
-
-  public async Task<Booking?> GetBooking(int id)
-  {
-    return await _repo.GetById(id);
-  }
-
     public async Task<List<WeeklyTimeDto>> GetWeeklyTimes(DateOnly date)
   {
     return await _repo.GetWeeklyTimes(date);
@@ -32,10 +21,20 @@ public class BookingService(BookingRepository repo)
     : BookingResult.Failure("Failed to save booking");
   }
 
+    public async Task<BookingDto?> GetBooking(int id, string? userId=null)
+  {
+    return await _repo.GetByIdWithDetails(id, userId);
+  }
+
+  public async Task<List<BookingDto>> ListAllBookingsWithDetails(string userId)
+  {
+      return await _repo.ListAllBookingsWithDetails(userId);
+  }
+
   public async Task<List<BookingDto>> ListAllBookingsWithDetails()
-{
+  {
     return await _repo.ListAllBookingsWithDetails();
-}
+  }
 
   private async Task<string?> ValidateBooking(Booking booking)
     {

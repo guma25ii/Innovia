@@ -2,6 +2,7 @@ using System.Linq.Expressions;
 using Backend.Data;
 using Backend.Models;
 using Microsoft.EntityFrameworkCore;
+using Backend.Dto;
 public class BookingRepository(AppDbContext db)
 {
   private readonly AppDbContext _db = db;
@@ -10,6 +11,13 @@ public class BookingRepository(AppDbContext db)
   {
     return await _db.Bookings.ToListAsync();
   }
+
+    public async Task<List<WeeklyTimeDto>> GetWeeklyTimes(DateOnly inputDate)
+{
+    return await _db.Set<WeeklyTimeDto>()
+        .FromSqlInterpolated($"SELECT * FROM public.weekly_times({inputDate})")
+        .ToListAsync();
+}
 
   public async Task<bool> CreateBooking(Booking bookingToCreate)
   {
@@ -20,16 +28,40 @@ public class BookingRepository(AppDbContext db)
   }
 
   public async Task<Booking?> GetById(int id)
-{
+  {
     return await _db.Bookings.FindAsync(id);
+  }
+
+public async Task<List<BookingDto>> ListAllBookingsWithDetails()
+{
+    return await _db.Bookings
+        .Join(_db.Resources,
+            b => b.ResourceId,
+            r => r.Id,
+            (b, r) => new { b, r })
+        .Join(_db.Users,
+            br => br.b.UserId,
+            u => u.Id,
+            (br, u) => new BookingDto
+            {
+                Id = br.b.Id,
+                UserId = br.b.UserId,
+                UserName = u.UserName,
+                ResourceId = br.b.ResourceId,
+                ResourceName = br.r.Name,
+                Date = br.b.Date,
+                StartTime = br.b.StartTime,
+                EndTime = br.b.EndTime
+            })
+        .ToListAsync();
 }
 
-public async Task<bool> CancelBooking(Booking booking)
-{
+  public async Task<bool> CancelBooking(Booking booking)
+  {
     _db.Bookings.Remove(booking);
     await _db.SaveChangesAsync();
     return true;
-}
+  }
 
   public async Task<bool> HasConflictingBooking(int resourceId, DateOnly date, TimeOnly startTime, TimeOnly endTime)
   {

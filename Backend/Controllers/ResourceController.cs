@@ -16,7 +16,8 @@ public class ResourceController(ResourceRepository repo) : ControllerBase
 {
 
     private readonly ResourceRepository _repo = repo;
-
+    
+    //hämtar alla tillgängliga resurser
     [HttpGet]
     public async Task<IActionResult> GetAllResources()
     {

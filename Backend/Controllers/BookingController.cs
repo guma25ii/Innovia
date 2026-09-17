@@ -21,18 +21,19 @@ public class BookingController(BookingService service, IBookingNotifier notifier
     private readonly IBookingNotifier _notifier = notifier;
     private readonly ResourceRepository _resource = resource;
 
-
+    //User och/eller Admin kan hämta endast sina egna bokningar
     [HttpGet]
     public async Task<IActionResult> GetMyBookings()
     {
 
         var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
-        var bookings = await _service.ListBookings(currentUserId!);
+        var bookings = await _service.ListAllBookingsWithDetails(currentUserId!);
 
         return Ok(bookings);
     }
 
+    //Admin kan hämta allas bokningar
     [HttpGet("all")]
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> GetAllBookings()
@@ -41,21 +42,22 @@ public class BookingController(BookingService service, IBookingNotifier notifier
         return Ok(bookings);
     }
 
-
+    //User kan hämta en av sina bokningar, Admin kan hämta en bokning av allas bokningar
     [HttpGet("{id}")]
     public async Task<IActionResult> GetMyBooking(int id)
     {
-        var booking = await _service.GetBooking(id);
-        if (booking is null) return NotFound();
-
         var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         var isAdmin = User.IsInRole("Admin");
+
+        var booking = await _service.GetBooking(id, currentUserId!);
+        if (booking is null) return NotFound();
+
         if (booking.UserId != currentUserId && !isAdmin)
             return Forbid();
 
         return Ok(booking);
     }
-
+    //User och Admin kan skapa bokningar till sig själva
     [HttpPost]
     public async Task<IActionResult> CreateBooking([FromBody] CreateBookingDto dto)
     {
@@ -91,11 +93,12 @@ public class BookingController(BookingService service, IBookingNotifier notifier
         return CreatedAtAction(nameof(GetMyBooking), new { id= booking.Id }, bookingDto);
     }
 
-
+    //User kan radera sina egna bokningar och Admin kan radera allas bokningar
     [HttpDelete("{id}")]
     public async Task<IActionResult> CancelBooking(int id)
     {
         var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var currentUserName = User.FindFirstValue(ClaimTypes.Name);
         var isAdmin = User.IsInRole("Admin");
         var booking = await _service.GetBooking(id);
 
@@ -112,7 +115,7 @@ public class BookingController(BookingService service, IBookingNotifier notifier
 
         try
         {
-            await _notifier.BookingCancelled(ToDto(booking, resource.Name, resource?.Name ?? ""));
+            await _notifier.BookingCancelled(booking);
         }
         catch
         {
@@ -122,6 +125,7 @@ public class BookingController(BookingService service, IBookingNotifier notifier
         return NoContent();
     }
 
+    //listar alla datum och tider som går att boka
     [HttpGet("weekly-times")]
     public async Task<IActionResult> GetWeeklyTimes([FromQuery] DateOnly date)
     {

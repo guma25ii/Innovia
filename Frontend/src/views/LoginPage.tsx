@@ -1,19 +1,46 @@
 import { useState } from "react";
-import { apiLoggin } from "../ts/apiCalls/User.tsx";
+import { apiLogin } from "../ts/apiCalls/User.tsx";
 import "./CSS/LoginPage.css";
 import { Link } from "react-router-dom";
+import { jwtDecode } from "jwt-decode";
+import { useNavigate } from "react-router-dom";
+import { useAuth, type UserRole } from "../ts/types/AuthContext.tsx";
 
+
+
+
+const ROLE_CLAIM = "http://schemas.microsoft.com/ws/2008/06/identity/claims/role";
+const NAME_CLAIM ="unique_name"
 function LoginPage() {
+
+
+	const navigate = useNavigate();
+	const { setUserRole, setUserName: setAuthUserName } = useAuth();
 	const [password, setPassword] = useState("");
 	const [username, setUserName] = useState("");
+	const [errorMessage, setErrorMessage]= useState<string>("")
 
-	function funcLoggin(email: string, userName: string, password: string) {
-		apiLoggin(email, userName, password);
-	};
+	async function funcLogin(userName: string, password: string) {
+		try{
+			const result = await apiLogin(userName, password);
+			localStorage.setItem("token", result.accessToken);
+			const decoded = jwtDecode<Record<string, string>>(result.accessToken);
+			const role = decoded[ROLE_CLAIM] as UserRole;
+			setUserRole(role);
+			const name = decoded[NAME_CLAIM]
+			setAuthUserName(name)
+			setErrorMessage("");
+			navigate("/")
+			return result;
+		}catch(error){
+			setErrorMessage("Fel användarnamn eller lösenord")
 
-	function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+		}
+	}
+
+	async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
 		event.preventDefault();
-		funcLoggin("", username, password);
+		await funcLogin(username, password);
 	}
 
 	return (
@@ -54,12 +81,15 @@ function LoginPage() {
 							required
 						/>
 					</div>
+					{errorMessage && <p className="errorText">{errorMessage}</p>}
 					<button className="loginButton" type="submit">Sign in</button>
 				</form>
 				<p className="signUpText">Don´t have an organisation workspace yet? 
 					<Link to="/register" className="signUpLink" > Sign up</Link>
 					</p>
 			</section>
+
+		
 		</main>
 	)
 }

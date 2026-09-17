@@ -1,15 +1,31 @@
 import { useState } from "react";
-import { apiLoggin } from "../ts/apiCalls/User.tsx";
+import { apiRegister } from "../ts/apiCalls/User.tsx";
 import "./CSS/LoginPage.css";
 import { Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 
 function RegisteringPage() {
+    const navigate = useNavigate();
 	const [email, setEmail] = useState("");
 	const [password, setPassword] = useState("");
 	const [username, setUserName] = useState("");
+    const [errorMessage, setErrorMessage]= useState<string>("");
+    const [successMessage, setSuccessMessage] = useState<string>("");
 
-	function funcLoggin(email: string, userName: string, password: string) {
-		apiLoggin(email, userName, password);
+	async function funcRegister(email: string, userName: string, password: string) {
+        try{
+            const result = await apiRegister(email, userName, password);
+            setErrorMessage("");
+            setSuccessMessage("Registrering lyckades");
+            setTimeout(() => {
+                navigate("/login");
+            }, 1500);
+            return result;
+            
+
+        }catch(error){
+            setErrorMessage("Fel vid registrering");
+        }
 	};
 
 return (
@@ -51,8 +67,10 @@ return (
                     onChange={(event) => setPassword(event.target.value)}
                 />
             </div>
+            {successMessage && <p className="successText">{successMessage}</p>}
+            {errorMessage && <p className="errorText">{errorMessage}</p>}
 			<div className="actionBtns">
-            <button className="loginButton" onClick={() => { funcLoggin }}>Register</button>
+            <button className="loginButton" onClick={() => { funcRegister(email, username, password) }}>Register</button>
 			<Link to="/login" className="backBtn">Back</Link>
 			</div>
         </section>

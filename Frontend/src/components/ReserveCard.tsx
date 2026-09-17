@@ -1,28 +1,27 @@
 import { useEffect, useState } from 'react'
 import './CSS/ReserveCard.css'
 import type { BookingDataProps } from '../views/DashboardPage'
-import type { ResourceDto } from '../ts/apiCalls/Resource'
+import type { ReserveModel } from '../views/CalendarPage'
+import type { ResourceDto } from '../ts/dto/ResourceDTO'
 
 
 
 interface CategoryProps {
-  categoryOptions: string[],
-  selectedCategory: string,
-  selectedResource: string,
-  setSelectedCategory: (setSelectedCategory: string) => void,
-  setSelectedResource: (setSelectedResource: string) => void,
-  filteredCategory: ResourceDto[]
+    reserveModel: ReserveModel
+    setReserveModel: React.Dispatch<React.SetStateAction<ReserveModel>>
+    categoryOptions: string[],
+    filteredCategory: ResourceDto[]
 }
 
 
-export default function ReserveCard({categoryOptions, selectedCategory, selectedResource, filteredCategory, setSelectedResource, setSelectedCategory}: CategoryProps) {
+export default function ReserveCard({categoryOptions, filteredCategory, reserveModel, setReserveModel}: CategoryProps) {
 
 
 
     
-    const [date, setDate] = useState<string>("");
+    /*const [date, setDate] = useState<string>("");
     const [startTime, setStartTime] = useState<string>("");
-    const [endTime, setEndTime] = useState<string>("");
+    const [endTime, setEndTime] = useState<string>("");*/
     const [errorMessage, setErrorMessage] = useState<string>("");
     const [successMessage, setSuccessMessage] = useState<string>("");
 
@@ -43,7 +42,7 @@ export default function ReserveCard({categoryOptions, selectedCategory, selected
     },[successMessage, errorMessage])
 
 function handleConfirm(){
-    if(date === "" || startTime === "" || endTime === ""){
+    if(reserveModel.selectedDate === null || reserveModel.selectedStartTime === null || reserveModel.selectedEndTime === null){
         setErrorMessage("Please fill in all fields")
         setSuccessMessage("");
         return
@@ -51,14 +50,17 @@ function handleConfirm(){
 
     const newBooking: BookingDataProps = {
         id: Date.now(),
-        title: selectedResource,
-        date: date,
-        startTime: startTime,
-        endTime: endTime
+        title: reserveModel.selectedResource,
+        date: reserveModel.selectedDate.toString(), //Could posibly switch to temporal instead of using string!!!
+        startTime: reserveModel.selectedStartTime.toString(),
+        endTime: reserveModel.selectedEndTime.toString()
     }
-    setDate("");
-    setStartTime("");
-    setEndTime("");
+    setReserveModel({
+        ...reserveModel,
+        selectedDate: null,
+        selectedEndTime: null,
+        selectedStartTime: null
+    })
     setErrorMessage("");
     setSuccessMessage("Booking Confirmed");
     console.log(newBooking);
@@ -68,7 +70,10 @@ function handleConfirm(){
   return (
     <div className='reserveCard'>
         <label htmlFor="categoryType">Category</label>
-        <select id="categoryType" className='selectValue' value={selectedCategory} onChange={(e) => setSelectedCategory(e.target.value)}>
+        <select id="categoryType" className='selectValue' value={reserveModel.selectedCategory} onChange={(e) => setReserveModel({
+            ...reserveModel,
+            selectedCategory: e.target.value
+        })}>
             {categoryOptions.map(cat => (
                 <option 
                 key={cat}
@@ -77,7 +82,10 @@ function handleConfirm(){
         </select>
 
         <label htmlFor="resourceType">Resource</label>
-        <select id='resourceType' className='selectValue' value={selectedResource} onChange={(e) => setSelectedResource(e.target.value)}>
+        <select id='resourceType' className='selectValue' value={reserveModel.selectedResource} onChange={(e) => setReserveModel({
+            ...reserveModel,
+            selectedResource: e.target.value
+        })}>
          {filteredCategory.map(item => (
             <option
             key={item.id}
@@ -88,15 +96,24 @@ function handleConfirm(){
         </select>
 
         <label htmlFor="dateValue">Date</label>
-        <input id='dateValue' type="date" className='timeValue' value={date} onChange={(e) => setDate(e.target.value)}/>
+        <input id='dateValue' type="date" className='timeValue' value={reserveModel.selectedDate?.toString() ?? ''} onChange={(e) => setReserveModel({
+            ...reserveModel,
+            selectedDate: Temporal.PlainDate.from(e.target.value)
+        })}/>
         <div className='timeContent'>
             <div className='timeGroup'>
                 <label htmlFor="startTime">Start Time</label>
-                <input id='startTime' type="time" className='timeValue' value={startTime} onChange={(e) => setStartTime(e.target.value)}/>
+                <input id='startTime' type="time" className='timeValue' value={reserveModel.selectedStartTime?.toString() ?? ''} onChange={(e) => setReserveModel({
+                    ...reserveModel,
+                    selectedStartTime: Temporal.PlainTime.from(e.target.value)
+                })}/>
             </div>
             <div className='timeGroup'>
                 <label htmlFor="endTime">End Time</label>
-                <input id='endTime' type="time" className='timeValue' value={endTime} onChange={(e) => setEndTime(e.target.value)}/>
+                <input id='endTime' type="time" className='timeValue' value={reserveModel.selectedEndTime?.toString() ?? ''} onChange={(e) => setReserveModel({
+                    ...reserveModel,
+                    selectedEndTime: Temporal.PlainTime.from(e.target.value)
+                })}/>
             </div>
         </div>
         <div className='confirmContent'>

@@ -15,6 +15,7 @@ export async function apiGetAllBookings(): Promise<BookingDto[]> {
 
 export async function apiGetMyBookings(): Promise<BookingDto[]> {
     const token = localStorage.getItem("token");
+    console.log("working");
 
     const response = await axios.get<BookingDto[]>("/api/booking", {
         headers: token ? { Authorization: `Bearer ${token}` } : undefined,

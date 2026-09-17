@@ -23,7 +23,8 @@ import type { BookingDto } from "../ts/dto/BookingDto";
 
 
 interface CategoryProps {
-  selectedResource: string
+  selectedResource: string,
+  selectedDate: Temporal.PlainDate | null
 }
 
 // TODO: byt mot inloggad användare när frontend-token-issuen är klar (samma som i App.tsx)
@@ -41,7 +42,7 @@ function toCalendarEvent(b: BookingDto): CalendarEventExternal {
     }
 }
 
-export default function CalenderView({selectedResource}: CategoryProps){
+export default function CalenderView({selectedResource, selectedDate}: CategoryProps){
     const authContext = useAuth();
 
     const eventsService = useState(() => createEventsServicePlugin())[0]
@@ -59,6 +60,10 @@ export default function CalenderView({selectedResource}: CategoryProps){
             nDays: 5
         },
 
+        selectedDate: selectedDate ?? Temporal.Now.plainDateISO(),
+
+        
+
         locale: 'sv-SE',
 
         dayBoundaries: {
@@ -71,9 +76,9 @@ export default function CalenderView({selectedResource}: CategoryProps){
         views: [
                 createViewDay(),
                 createViewWeekAgenda(),
-                createViewWeek(),
+                /*createViewWeek(),
                 createViewMonthGrid(),
-                createViewMonthAgenda()
+                createViewMonthAgenda()*/
             ],
 
         events: [],

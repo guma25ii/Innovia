@@ -20,6 +20,7 @@ import { toZonedDateTime, toZonedDateTimeFromStrings } from "../ts/dateUtils";
 import { useBookingEvents } from "../ts/useBookingEvents";
 import { useAuth } from "../ts/types/AuthContext";
 import type { BookingDto } from "../ts/dto/BookingDto";
+import { createCalendarControlsPlugin } from "@schedule-x/calendar-controls";
 
 
 interface CategoryProps {
@@ -46,7 +47,7 @@ export default function CalenderView({selectedResource, selectedDate}: CategoryP
     const authContext = useAuth();
 
     const eventsService = useState(() => createEventsServicePlugin())[0]
-
+    const [calendarControls] = useState(() => createCalendarControlsPlugin());
     const eventModal = createEventModalPlugin()
 
     const customComponents = {
@@ -59,10 +60,6 @@ export default function CalenderView({selectedResource, selectedDate}: CategoryP
         weekOptions: {
             nDays: 5
         },
-
-        selectedDate: selectedDate ?? Temporal.Now.plainDateISO(),
-
-        
 
         locale: 'sv-SE',
 
@@ -82,8 +79,13 @@ export default function CalenderView({selectedResource, selectedDate}: CategoryP
             ],
 
         events: [],
-        plugins: [eventsService, eventModal]
+        plugins: [eventsService, eventModal, calendarControls]
     })
+
+    useEffect(() => {
+        calendarControls.setDate(selectedDate ?? Temporal.Now.plainDateISO())
+    }, [selectedDate, calendarControls])
+    
 
     useEffect(() => {
         if(authContext.userRole === "Admin"){

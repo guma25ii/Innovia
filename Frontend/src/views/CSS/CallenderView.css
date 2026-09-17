@@ -18,3 +18,13 @@
 .sx-react-calendar-wrapper .sx-calendar * {
   box-sizing: border-box;
 }
+
+/* Hides the datepicker button/input in the header */
+.sx__date-picker-wrapper {
+  display: none !important;
+}
+
+/* Optional: If you also want to hide the "Today" button next to it */
+.sx__today-button {
+  display: none !important;
+}

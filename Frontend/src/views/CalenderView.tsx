@@ -8,8 +8,9 @@ import {
   createViewMonthGrid,
   createViewWeek,
   viewMonthGrid,
+  viewWeek,
 } from '@schedule-x/calendar'
-import type { CalendarEventExternal } from "@schedule-x/calendar";
+import type { CalendarEventExternal, DayBoundariesExternal } from "@schedule-x/calendar";
 import '@schedule-x/theme-default/dist/index.css'
 
 import './CSS/CallenderView.css'
@@ -25,7 +26,8 @@ import { createCalendarControlsPlugin } from "@schedule-x/calendar-controls";
 
 interface CategoryProps {
   selectedResource: string,
-  selectedDate: Temporal.PlainDate | null
+  selectedDate: Temporal.PlainDate | null,
+  dayBoundaries: DayBoundariesExternal
 }
 
 // TODO: byt mot inloggad användare när frontend-token-issuen är klar (samma som i App.tsx)
@@ -43,7 +45,7 @@ function toCalendarEvent(b: BookingDto): CalendarEventExternal {
     }
 }
 
-export default function CalenderView({selectedResource, selectedDate}: CategoryProps){
+export default function CalenderView({selectedResource, selectedDate, dayBoundaries}: CategoryProps){
     const authContext = useAuth();
 
     const eventsService = useState(() => createEventsServicePlugin())[0]
@@ -63,19 +65,14 @@ export default function CalenderView({selectedResource, selectedDate}: CategoryP
 
         locale: 'sv-SE',
 
-        dayBoundaries: {
-            start: '06:00',
-            end: '18:00'
-        },
+        dayBoundaries: dayBoundaries,
 
-        defaultView: viewMonthGrid.name,
+        defaultView: viewWeek.name,
 
         views: [
                 createViewDay(),
                 createViewWeekAgenda(),
-                /*createViewWeek(),
-                createViewMonthGrid(),
-                createViewMonthAgenda()*/
+                createViewWeek(),
             ],
 
         events: [],

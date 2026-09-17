@@ -3,6 +3,8 @@ import './CSS/ReserveCard.css'
 import type { BookingDataProps } from '../views/DashboardPage'
 import type { ReserveModel } from '../views/CalendarPage'
 import type { ResourceDto } from '../ts/dto/ResourceDTO'
+import type { DayBoundariesExternal } from '@schedule-x/calendar'
+import HourlyTimePicker from './HourlyTimePicker'
 
 
 
@@ -10,11 +12,22 @@ interface CategoryProps {
     reserveModel: ReserveModel
     setReserveModel: React.Dispatch<React.SetStateAction<ReserveModel>>
     categoryOptions: string[],
-    filteredCategory: ResourceDto[]
+    filteredCategory: ResourceDto[],
+    dayBoundaries: DayBoundariesExternal
+}
+
+function toTemporalTime(time: string): string {
+    const [hour, minute = '00'] = time.split(':')
+    return `${hour.padStart(2, '0')}:${minute.padStart(2, '0')}`
 }
 
 
-export default function ReserveCard({categoryOptions, filteredCategory, reserveModel, setReserveModel}: CategoryProps) {
+export default function ReserveCard({
+    categoryOptions, 
+    filteredCategory, 
+    reserveModel, 
+    setReserveModel, 
+    dayBoundaries}: CategoryProps) {
 
 
 
@@ -65,7 +78,14 @@ function handleConfirm(){
     setSuccessMessage("Booking Confirmed");
     console.log(newBooking);
 }
-
+    //Logical relationship between start and end time
+    const maxStartTime: string = reserveModel.selectedEndTime? 
+    `${parseInt(reserveModel.selectedEndTime.toString().split(':')[0], 10) - 1}:00` :
+    `${parseInt(dayBoundaries.end.toString().split(':')[0], 10) - 1}:00` 
+    
+    const minEndTime: string = reserveModel.selectedStartTime? 
+    `${parseInt(reserveModel.selectedStartTime.toString().split(':')[0], 10) + 1}:00` : 
+    `${parseInt(dayBoundaries.start.toString().split(':')[0], 10) + 1}:00`
 
   return (
     <div className='reserveCard'>
@@ -103,16 +123,28 @@ function handleConfirm(){
         <div className='timeContent'>
             <div className='timeGroup'>
                 <label htmlFor="startTime">Start Time</label>
-                <input id='startTime' type="time" className='timeValue' value={reserveModel.selectedStartTime?.toString() ?? ''} onChange={(e) => setReserveModel({
-                    ...reserveModel,
-                    selectedStartTime: Temporal.PlainTime.from(e.target.value)
-                })}/>
+                <HourlyTimePicker 
+                      id='startTime'
+                      className='timeValue'
+                      value={reserveModel.selectedStartTime?.toString() ?? ''}
+                      minDisplayedTime={Temporal.PlainTime.from(toTemporalTime(dayBoundaries.start))}
+                      maxDisplayedTime={Temporal.PlainTime.from(toTemporalTime(maxStartTime))}
+                      onChange={(time: string) => setReserveModel({
+                          ...reserveModel,
+                          selectedStartTime: Temporal.PlainTime.from(time)
+                      })}/>
             </div>
             <div className='timeGroup'>
                 <label htmlFor="endTime">End Time</label>
-                <input id='endTime' type="time" className='timeValue' value={reserveModel.selectedEndTime?.toString() ?? ''} onChange={(e) => setReserveModel({
-                    ...reserveModel,
-                    selectedEndTime: Temporal.PlainTime.from(e.target.value)
+                <HourlyTimePicker 
+                    id='endTime' 
+                    className='timeValue' 
+                    value={reserveModel.selectedEndTime?.toString() ?? ''} 
+                    minDisplayedTime={Temporal.PlainTime.from(toTemporalTime(minEndTime))}
+                    maxDisplayedTime={Temporal.PlainTime.from(toTemporalTime(dayBoundaries.end))}
+                    onChange={(time: string) => setReserveModel({
+                        ...reserveModel,
+                        selectedEndTime: Temporal.PlainTime.from(time)
                 })}/>
             </div>
         </div>

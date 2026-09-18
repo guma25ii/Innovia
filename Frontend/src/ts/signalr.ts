@@ -4,16 +4,6 @@ import {
   type HubConnection,
 } from '@microsoft/signalr'
 
-export interface BookingDto {
-  id: number
-  resourceId: number
-  userId: number
-  resourceName: string
-  date: number
-  startTime: number
-  endTime: number
-}
-
 export const connection: HubConnection = new HubConnectionBuilder()
   .withUrl('/hubs/bookings') // relativ - går via Vite-proxyn
   .withAutomaticReconnect()

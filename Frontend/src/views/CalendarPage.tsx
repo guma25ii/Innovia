@@ -2,48 +2,69 @@ import { useEffect, useState } from "react";
 import ReserveCard from "../components/ReserveCard"
 import CalenderView from "./CalenderView"
 import './CSS/CalendarPage.css'
-import { apiGetAllResources, type ResourceDto } from "../ts/apiCalls/Resource";
+import { apiGetAllResources } from "../ts/apiCalls/Resource";
+import type { ResourceDto } from "../ts/dto/ResourceDTO";
+import type { DayBoundariesExternal } from "@schedule-x/calendar";
 
-
+export type ReserveModel = {
+  selectedCategory: string,
+  selectedResource: string,
+  selectedDate: Temporal.PlainDate | null,
+  selectedStartTime: Temporal.PlainTime | null,
+  selectedEndTime: Temporal.PlainTime | null
+}
 
 
 export default function CalendarPage() {
-      const [selectedCategory, setSelectedCategory] = useState<string>("Desk");
-      const [selectedResource, setSelectedResource] = useState<string>("");
-      const [allresources, setAllResources] = useState<ResourceDto[]>([])
-      const categoryFilter = allresources.map((c) => c.type)
-      const categoryOptions =[...new Set(categoryFilter)]
-      
+  const [dayBoundaries, setdayBoundaries] = useState<DayBoundariesExternal>({
+    start: '06:00',
+    end: '18:00'
+  })
 
-      useEffect(() => {
-        async function fetchResources() {
-          const data =  await apiGetAllResources();
-          setAllResources(data)
-        }
-        fetchResources()
-        
-      },[])
+  const [reserveModel, setReserveModel] = useState<ReserveModel>({
+    selectedCategory: 'MeetingRoom',
+    selectedDate: Temporal.Now.plainDateISO(),
+    selectedEndTime: Temporal.PlainTime.from(dayBoundaries.end),
+    selectedStartTime: Temporal.PlainTime.from(dayBoundaries.start),
+    selectedResource: 'Mötesrum A'
+  });
 
-      const filteredCategory = allresources.filter(c => c.type === selectedCategory);
+  const [allresources, setAllResources] = useState<ResourceDto[]>([])
 
+  console.log(reserveModel)
+  console.log(allresources)
 
+  useEffect(() => {
+    async function fetchResources() {
+      const data =  await apiGetAllResources();
+      setAllResources(data)
+    }
+    fetchResources()
+    
+  },[])
+
+  const categoryFilter = allresources.map((c) => c.type)
+  const categoryOptions =[...new Set(categoryFilter)]
+  const filteredCategory = allresources.filter(c => c.type === reserveModel.selectedCategory);
 
 
   return (
     <div className="calendarContent">
       <div className="calendarWrapper">
       <CalenderView 
-      selectedResource={selectedResource} />
+        selectedResource={reserveModel.selectedResource} 
+        selectedDate={reserveModel.selectedDate}
+        dayBoundaries={dayBoundaries}
+      />
       </div>
         <div className="reserveContent">
           <h3 className="reserveTitle">Reserve Resource</h3>
           <ReserveCard 
+          reserveModel={reserveModel}
+          setReserveModel={setReserveModel}
           categoryOptions={categoryOptions} 
-          selectedCategory={selectedCategory} 
-          setSelectedCategory={setSelectedCategory}
-          selectedResource={selectedResource}
-          setSelectedResource={setSelectedResource}
-          filteredCategory={filteredCategory} />
+          filteredCategory={filteredCategory} 
+          dayBoundaries={dayBoundaries}/>
         </div>
     </div>
   )

@@ -1,17 +1,10 @@
 import axios from "axios";
-
-
-export interface ResourceDto  {
-    id: number,
-    name: string,
-    type: string
-
-}
+import type { ResourceDto } from "../dto/ResourceDTO";
 
 export async function apiGetAllResources(): Promise<ResourceDto[]>{
     const token = localStorage.getItem("token");
 
-    const response = await axios.get<ResourceDto[]>("/api/resource", {
+    const response = await axios.get<ResourceDto[]>("/api/Resource", {
         headers: token ? { Authorization: `Bearer ${token}` } : undefined,
     });
 return response.data

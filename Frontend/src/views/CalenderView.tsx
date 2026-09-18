@@ -8,21 +8,26 @@ import {
   createViewMonthGrid,
   createViewWeek,
   viewMonthGrid,
+  viewWeek,
 } from '@schedule-x/calendar'
-import type { CalendarEventExternal } from "@schedule-x/calendar";
+import type { CalendarEventExternal, DayBoundariesExternal } from "@schedule-x/calendar";
 import '@schedule-x/theme-default/dist/index.css'
 
 import './CSS/CallenderView.css'
 import { createEventModalPlugin } from "@schedule-x/event-modal";
 import BookingModal from "../components/BookingModal";
-import { apiGetAllBookings } from "../ts/apiCalls/Booking";
-import { toZonedDateTime } from "../ts/dateUtils";
+import { apiGetAllBookings, apiGetMyBookings } from "../ts/apiCalls/Booking";
+import { toZonedDateTime, toZonedDateTimeFromStrings } from "../ts/dateUtils";
 import { useBookingEvents } from "../ts/useBookingEvents";
-import type { BookingDto } from "../ts/signalr";
+import { useAuth } from "../ts/types/AuthContext";
+import type { BookingDto } from "../ts/dto/BookingDto";
+import { createCalendarControlsPlugin } from "@schedule-x/calendar-controls";
 
 
 interface CategoryProps {
-  selectedResource: string
+  selectedResource: string,
+  selectedDate: Temporal.PlainDate | null,
+  dayBoundaries: DayBoundariesExternal
 }
 
 // TODO: byt mot inloggad användare när frontend-token-issuen är klar (samma som i App.tsx)
@@ -30,17 +35,21 @@ const CURRENT_USER_ID = '1'
 const CURRENT_USER_IS_ADMIN = true
 
 function toCalendarEvent(b: BookingDto): CalendarEventExternal {
+
+
     return {
         id: b.id,
         title: b.resourceName || `Resurs ${b.resourceId}`,
-        start: globalThis.Temporal.ZonedDateTime.from(toZonedDateTime(b.date, b.startTime)),
-        end: globalThis.Temporal.ZonedDateTime.from(toZonedDateTime(b.date, b.endTime)),
+        start: toZonedDateTimeFromStrings(b.date, b.startTime),
+        end: toZonedDateTimeFromStrings(b.date, b.endTime),
     }
 }
 
-export default function CalenderView({selectedResource}: CategoryProps){
-    const eventsService = useState(() => createEventsServicePlugin())[0]
+export default function CalenderView({selectedResource, selectedDate, dayBoundaries}: CategoryProps){
+    const authContext = useAuth();
 
+    const eventsService = useState(() => createEventsServicePlugin())[0]
+    const [calendarControls] = useState(() => createCalendarControlsPlugin());
     const eventModal = createEventModalPlugin()
 
     const customComponents = {
@@ -56,31 +65,44 @@ export default function CalenderView({selectedResource}: CategoryProps){
 
         locale: 'sv-SE',
 
-        dayBoundaries: {
-            start: '06:00',
-            end: '18:00'
-        },
+        timezone: 'Europe/Stockholm',
 
-        defaultView: viewMonthGrid.name,
+        dayBoundaries: dayBoundaries,
+
+        defaultView: viewWeek.name,
 
         views: [
                 createViewDay(),
                 createViewWeekAgenda(),
                 createViewWeek(),
-                createViewMonthGrid(),
-                createViewMonthAgenda()
             ],
 
         events: [],
-        plugins: [eventsService, eventModal]
+        plugins: [eventsService, eventModal, calendarControls]
     })
 
     useEffect(() => {
-        apiGetAllBookings()
-            .then(bookings => 
-                {const filtered = bookings.filter(b => b.resourceName === selectedResource)
-                eventsService.set(filtered.map(toCalendarEvent))})
+        calendarControls.setDate(selectedDate ?? Temporal.Now.plainDateISO())
+    }, [selectedDate, calendarControls])
+    
+
+    useEffect(() => {
+        if(authContext.userRole === "Admin"){
+            apiGetAllBookings()
+            .then(bookings => {
+                const filtered = bookings.filter(b => b.resourceName === selectedResource)
+                eventsService.set(filtered.map(b => toCalendarEvent(b)))
+            })
             .catch(console.error)
+        }
+
+        if(authContext.userRole === "User"){
+            apiGetMyBookings()
+            .then(bookings => {
+                const filtered = bookings.filter(b => b.resourceName === selectedResource)
+                eventsService.set(filtered.map(b => toCalendarEvent(b)))
+            })
+        }
     }, [selectedResource]);
 
     useBookingEvents({

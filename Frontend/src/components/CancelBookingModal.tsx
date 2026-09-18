@@ -29,7 +29,7 @@ export default function CancelBookingModal({ calendarEvent }: { calendarEvent: C
           {formatTime(calendarEvent.start.toPlainDateTime().toString())} - {formatTime(calendarEvent.end.toPlainDateTime().toString())}
         </p>
         {
-          <button className="cancelBtn" onClick={handleCancelBooking}>Cancel</button>
+          <button className="modalCancelBtn" onClick={handleCancelBooking}>Cancel</button>
         }
       </div>
     );

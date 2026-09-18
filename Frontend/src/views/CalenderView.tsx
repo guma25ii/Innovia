@@ -31,8 +31,8 @@ interface CategoryProps {
 }
 
 // TODO: byt mot inloggad användare när frontend-token-issuen är klar (samma som i App.tsx)
-const CURRENT_USER_ID = '1'
-const CURRENT_USER_IS_ADMIN = true
+/*const CURRENT_USER_ID = '1'
+const CURRENT_USER_IS_ADMIN = true*/
 
 function toCalendarEvent(b: BookingDto): CalendarEventExternal {
 
@@ -51,6 +51,12 @@ export default function CalenderView({selectedResource, selectedDate, dayBoundar
     const eventsService = useState(() => createEventsServicePlugin())[0]
     const [calendarControls] = useState(() => createCalendarControlsPlugin());
     const eventModal = createEventModalPlugin()
+
+    useBookingEvents({
+        onCreated: (b) => eventsService.add(toCalendarEvent(b)),
+        onCancelled: (b) => eventsService.remove(b.id),
+        onDeleted: (b) => eventsService.remove(b.id),
+    }, authContext.userId, authContext.userRole === 'Admin')
 
     const customComponents = {
         eventModal: CancelBookingModal
@@ -104,12 +110,6 @@ export default function CalenderView({selectedResource, selectedDate, dayBoundar
             })
         }
     }, [selectedResource]);
-
-    useBookingEvents({
-        onCreated: (b) => eventsService.add(toCalendarEvent(b)),
-        onCancelled: (b) => eventsService.remove(b.id),
-        onDeleted: (b) => eventsService.remove(b.id),
-    }, CURRENT_USER_ID, CURRENT_USER_IS_ADMIN)
 
     return(
         <div>

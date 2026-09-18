@@ -5,6 +5,8 @@ import type { ReserveModel } from '../views/CalendarPage'
 import type { ResourceDto } from '../ts/dto/ResourceDTO'
 import type { DayBoundariesExternal } from '@schedule-x/calendar'
 import HourlyTimePicker from './HourlyTimePicker'
+import { apiCreateBooking } from '../ts/apiCalls/Booking'
+import { useAuth } from '../ts/types/AuthContext'
 
 
 
@@ -28,13 +30,8 @@ export default function ReserveCard({
     reserveModel, 
     setReserveModel, 
     dayBoundaries}: CategoryProps) {
-
-
-
     
-    /*const [date, setDate] = useState<string>("");
-    const [startTime, setStartTime] = useState<string>("");
-    const [endTime, setEndTime] = useState<string>("");*/
+    const authContext = useAuth();
     const [errorMessage, setErrorMessage] = useState<string>("");
     const [successMessage, setSuccessMessage] = useState<string>("");
 
@@ -54,7 +51,7 @@ export default function ReserveCard({
 
     },[successMessage, errorMessage])
 
-function handleConfirm(){
+    async function handleConfirm(){
     if(reserveModel.selectedDate === null || reserveModel.selectedStartTime === null || reserveModel.selectedEndTime === null){
         setErrorMessage("Please fill in all fields")
         setSuccessMessage("");
@@ -68,12 +65,25 @@ function handleConfirm(){
         startTime: reserveModel.selectedStartTime.toString(),
         endTime: reserveModel.selectedEndTime.toString()
     }
-    setReserveModel({
+    
+    const foundResource = filteredCategory.find(resource => resource.name === reserveModel.selectedResource)
+    if(!foundResource)
+        return;
+
+    await apiCreateBooking({
+        date: reserveModel.selectedDate.toString(),
+        endTime: reserveModel.selectedEndTime.toString(),
+        startTime: reserveModel.selectedStartTime.toString(),
+        name: authContext.userName,
+        resourceId: foundResource.id 
+    })
+
+    /*setReserveModel({
         ...reserveModel,
         selectedDate: null,
         selectedEndTime: null,
         selectedStartTime: null
-    })
+    })*/
     setErrorMessage("");
     setSuccessMessage("Booking Confirmed");
     console.log(newBooking);

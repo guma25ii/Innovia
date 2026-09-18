@@ -36,13 +36,14 @@ export default function DashboardPage() {
         apiGetResourceAvailability().then(setAvailability).catch(console.error);
     }, []);
 
-    const today = new Date().toISOString().split("T")[0];
 
-    const upcomingBookings = bookings.filter(b => b.date >= today).sort((a, b) => a.date.localeCompare(b.date));
-    const pastBookings = bookings.filter(b => b.date < today).sort((a, b) => b.date.localeCompare(a.date));
-
-    function handleCancel(id: number){
-        setBookings(bookings.filter(booking => booking.id !== id))
+    async function handleCancel(id: number){
+        try {
+            await apiDeleteBooking(id);
+            setBookings(bookings.filter(booking => booking.id !== id));
+        } catch {
+            console.error("Failed to cancel booking");
+        }
     }
 
   return (
@@ -50,10 +51,10 @@ export default function DashboardPage() {
         <div className="bookingOverview">
             <h2>Booking Overview</h2>
             <div className="overviewCards" >
-                {overviewData.map(item => (
+                {availability.map(item => (
                     <OverviewCard
-                    key={item.id}
-                    title={item.title}
+                    key={item.type}
+                    title={RESOURCE_TYPE_INFO[item.type]?.title ?? item.type}
                     value={item.available}
                     subtitle={`of ${item.total} Available`}
                     />
@@ -64,14 +65,14 @@ export default function DashboardPage() {
         <div className="exploreResources">
             <h2>Explore All Resources</h2>
                 <div className="recourceCards" >
-                    {resourceData.map(item => (
+                    {availability.map(item => (
                         <ResourcesCard
-                        key={item.id}
-                        image={item.image}
-                        title={item.title}
-                        totalValue={item.totalValue}
-                        freeValue={item.freeValue}
-                        available={item.available}
+                        key={item.type}
+                        image={RESOURCE_TYPE_INFO[item.type]?.image}
+                        title={RESOURCE_TYPE_INFO[item.type]?.title ?? item.type}
+                        totalValue={item.total}
+                        freeValue={item.available}
+                        available={getAvailabilityStatus(item.available, item.total)}
                         />
                     ))}
             </div>
@@ -79,11 +80,11 @@ export default function DashboardPage() {
         <div className='bookingsColumn'>
         <div className="myBookings">
             <h2>My Bookings</h2>
-            {upcomingBookings.map(booking => (
+            {bookings.map(booking => (
                 <BookingCard 
                 key={booking.id}
                 id={booking.id}
-                title={booking.title}
+                title={booking.resourceName}
                 date={booking.date}
                 startTime={booking.startTime}
                 endTime={booking.endTime}
@@ -91,21 +92,6 @@ export default function DashboardPage() {
                 />
             ))}
             </div>
-            <div className='pastBookings'>
-                <h2>Past Bookings</h2>
-                {pastBookings.map(booking => (
-                    <BookingCard
-                    key={booking.id}
-                    id={booking.id}
-                    title={booking.title}
-                    date={booking.date}
-                    startTime={booking.startTime}
-                    endTime={booking.endTime}
-                    onCancel={handleCancel}
-                    buttonText='Delete'
-                    />
-                ))}
-                </div>
             </div>
         </div>
 </div>

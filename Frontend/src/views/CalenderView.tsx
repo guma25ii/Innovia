@@ -40,8 +40,8 @@ function toCalendarEvent(b: BookingDto): CalendarEventExternal {
     return {
         id: b.id,
         title: b.resourceName || `Resurs ${b.resourceId}`,
-        start: globalThis.Temporal.ZonedDateTime.from(toZonedDateTimeFromStrings(b.date, b.startTime)),
-        end: globalThis.Temporal.ZonedDateTime.from(toZonedDateTimeFromStrings(b.date, b.endTime)),
+        start: toZonedDateTimeFromStrings(b.date, b.startTime),
+        end: toZonedDateTimeFromStrings(b.date, b.endTime),
     }
 }
 
@@ -64,6 +64,8 @@ export default function CalenderView({selectedResource, selectedDate, dayBoundar
         },
 
         locale: 'sv-SE',
+
+        timezone: 'Europe/Stockholm',
 
         dayBoundaries: dayBoundaries,
 

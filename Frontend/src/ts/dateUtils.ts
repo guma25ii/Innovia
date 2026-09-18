@@ -13,17 +13,24 @@ export function toZonedDateTime(dateInt: number, timeInt: number): string {
 }
 
 /**
- * Converts backend DateOnly (YYYY-MM-DD) and TimeOnly (HH:mm:ss) strings 
- * into a Temporal compatible ZonedDateTime string.
+ * Converts backend DateOnly and TimeOnly strings into a Stockholm zoned time.
  */
-export function toZonedDateTimeFromStrings(dateStr: string, timeStr: string): string {
+export function toZonedDateTimeFromStrings(
+    dateStr: string,
+    timeStr: string
+): Temporal.ZonedDateTime {
     // dateStr: "2026-09-17"
     // timeStr: "10:00:00" or "10:00"
     const [year, month, day] = dateStr.split('-').map(Number);
     const [hour, minute] = timeStr.split(':').map(Number);
 
-    const pad = (n: number) => n.toString().padStart(2, '0');
-
-    console.log(`${year}-${pad(month)}-${pad(day)}T${pad(hour)}:${pad(minute)}:00+02:00[Europe/Stockholm]`);
-    return `${year}-${pad(month)}-${pad(day)}T${pad(hour)}:${pad(minute)}:00+02:00[Europe/Stockholm]`;
+    return globalThis.Temporal.ZonedDateTime.from({
+        timeZone: 'Europe/Stockholm',
+        year,
+        month,
+        day,
+        hour,
+        minute,
+        second: 0
+    });
 }

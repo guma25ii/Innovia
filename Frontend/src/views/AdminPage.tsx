@@ -3,6 +3,8 @@ import './CSS/AdminPage.css'
 import SummaryCard from '../components/SummaryCard';
 import BookingSummary from '../components/BookingSummary';
 import { apiDeleteBooking, apiGetAllBookings } from '../ts/apiCalls/Booking';
+import { useAuth } from '../ts/types/AuthContext';
+import { useBookingEvents } from '../ts/useBookingEvents';
 
 
 interface AdminDataProps{
@@ -15,7 +17,7 @@ export type Status = "Booked";
 
 type BookingRowDataProps = {
     id: number,
-    userId: string,
+    userName: string,
     date: string,
     startTime: string,
     endTime: string,
@@ -24,16 +26,32 @@ type BookingRowDataProps = {
 }
 
 export default function AdminPage() {
-
-    
+    const { userId,userRole } = useAuth();
     const [bookingRow, setBookingRow] = useState<BookingRowDataProps[]>([]);
     const [searchTerm, setSearchTerm] = useState("");
     const [endDate, setEndDate] = useState<string>();
     const [startDate, setStartDate] = useState<string>();
     const [errorMessage, setErrorMessage] = useState<string>("");
+        
+    useBookingEvents(
+    {
+        onCreated: (b) => {
+            setBookingRow(prev => [...prev, { ...b, status: "Booked" as Status }]);
+        },
+        onCancelled: (b) => {
+            setBookingRow(prev => prev.filter(booking => booking.id !== b.id));
+        },
+        onDeleted: (b) => {
+            setBookingRow(prev => prev.filter(booking => booking.id !== b.id));
+        },
+    },
+    userId,
+    userRole === "Admin",
+);
+
 
 const filteredBookings = bookingRow.filter(booking => {
-    const matchSearch = booking.userId.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    const matchSearch = booking.userName.toLowerCase().includes(searchTerm.toLowerCase()) ||
     booking.resourceName.toLowerCase().includes(searchTerm.toLowerCase());
     const matchDates = (!startDate || booking.date >= startDate) && (!endDate || booking.date <= endDate);
     return matchSearch && matchDates;
@@ -109,7 +127,7 @@ const filteredBookings = bookingRow.filter(booking => {
                 <BookingSummary
                 key={booking.id}
                 id={booking.id}
-                userId={booking.userId}
+                userName={booking.userName}
                 date={booking.date}
                 startTime={booking.startTime}
                 endTime={booking.endTime}

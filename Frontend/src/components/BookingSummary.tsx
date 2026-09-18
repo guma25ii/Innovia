@@ -3,7 +3,7 @@ import type { Status } from '../views/AdminPage'
 
 interface BookingSummaryProps{
     id: number,
-    userId: string,
+    userName: string,
     date: string,
     startTime: string,
     endTime: string,
@@ -13,7 +13,7 @@ interface BookingSummaryProps{
 }
 
 
-export default function BookingSummary({id, userId, date, startTime, endTime, resourceName, status, onDelete}: BookingSummaryProps) {
+export default function BookingSummary({id, userName, date, startTime, endTime, resourceName, status, onDelete}: BookingSummaryProps) {
     
     function getStatusClass(status: Status){
        if(status === "Booked") return "statusBooked"
@@ -23,7 +23,7 @@ export default function BookingSummary({id, userId, date, startTime, endTime, re
     return (
         <tr className='SummaryCard'>
             <td>    
-                <div className="employeeEmail">{userId}</div></td>
+                <div className="employeeEmail">{userName}</div></td>
             <td>{date}</td>
             <td>{startTime} - {endTime}</td>
             <td>

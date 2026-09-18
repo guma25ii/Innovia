@@ -12,13 +12,14 @@ interface SideBarProps {
 
 export default function SideBar({userName}: SideBarProps) {
     const navigate = useNavigate()
-    const {userRole, setUserRole, setUserName: setAuthUserName} = useAuth();
+    const {userRole, setUserRole, setUserName: setAuthUserName,setUserId} = useAuth();
     const location = useLocation();
 
 
     const handleLogout =()=> {
         localStorage.removeItem("token");
         setUserRole(null);
+        setUserId("")
         setAuthUserName("");
         navigate("/login");
     }

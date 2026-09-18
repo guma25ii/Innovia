@@ -33,9 +33,9 @@ public class BookingController(BookingService service, IBookingNotifier notifier
         return Ok(bookings);
     }
 
-    //Admin kan hämta allas bokningar
+    //Admin kan hämta allas bokningar ()
     [HttpGet("all")]
-    [Authorize(Roles = "Admin")]
+    //[Authorize(Roles = "Admin")]
     public async Task<IActionResult> GetAllBookings()
     {
         var bookings = await _service.ListAllBookingsWithDetails();

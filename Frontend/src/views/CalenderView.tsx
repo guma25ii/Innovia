@@ -30,10 +30,6 @@ interface CategoryProps {
   dayBoundaries: DayBoundariesExternal
 }
 
-// TODO: byt mot inloggad användare när frontend-token-issuen är klar (samma som i App.tsx)
-/*const CURRENT_USER_ID = '1'
-const CURRENT_USER_IS_ADMIN = true*/
-
 function toCalendarEvent(b: BookingDto): CalendarEventExternal {
 
 
@@ -91,24 +87,14 @@ export default function CalenderView({selectedResource, selectedDate, dayBoundar
         calendarControls.setDate(selectedDate ?? Temporal.Now.plainDateISO())
     }, [selectedDate, calendarControls])
     
-
+    //Gets all bookings
     useEffect(() => {
-        if(authContext.userRole === "Admin"){
-            apiGetAllBookings()
-            .then(bookings => {
-                const filtered = bookings.filter(b => b.resourceName === selectedResource)
-                eventsService.set(filtered.map(b => toCalendarEvent(b)))
-            })
-            .catch(console.error)
-        }
-
-        if(authContext.userRole === "User"){
-            apiGetMyBookings()
-            .then(bookings => {
-                const filtered = bookings.filter(b => b.resourceName === selectedResource)
-                eventsService.set(filtered.map(b => toCalendarEvent(b)))
-            })
-        }
+        apiGetAllBookings()
+        .then(bookings => {
+            const filtered = bookings.filter(b => b.resourceName === selectedResource)
+            eventsService.set(filtered.map(b => toCalendarEvent(b)))
+        })
+        .catch(console.error)
     }, [selectedResource]);
 
     return(

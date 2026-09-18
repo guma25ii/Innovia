@@ -6,65 +6,35 @@ import boardroomImg from '../assets/boardroom.jpg';
 import vrHeadsetImg from '../assets/vr-headset.jpg';
 import aiServerImg from '../assets/ai-server.jpg'
 import BookingCard from "../components/BookingCard"
-import { useState } from "react"
-import type { Available } from "../components/ResourceCard"
+import { useState, useEffect } from "react"
+import { apiGetMyBookings, apiDeleteBooking } from "../ts/apiCalls/Booking"
+import { apiGetResourceAvailability } from "../ts/apiCalls/Resource"
+import type { BookingDto } from "../ts/dto/BookingDto"
+import type { ResourceAvailabilityDto } from "../ts/dto/ResourceAvailabilityDto"
 
-
-export type BookingDataProps = {
-    id: number,
-    title:string,
-    date: string,
-    startTime: string,
-    endTime: string
-    }
-
-type OverviewDataProps = {
-    id: number,
-    title: string,
-    total: number,
-    available: number
+const RESOURCE_TYPE_INFO: Record <string, { title: string; image: string }> = {
+    Desk: { title: "Dedicated Hot Desks", image: hotDesksImg },
+    MeetingRoom: { title: "Collaborative Boardroom", image: boardroomImg },
+    VRHeadset: { title: "VR Headset", image: vrHeadsetImg },
+    AIServer: { title: "AI Server", image: aiServerImg },
 }
 
-type ResourceDataProps = {
-    id: number,
-    image: string,
-    title: string,
-    totalValue: number,
-    freeValue: number,
-    available: Available
+function getAvailabilityStatus(available: number, total: number) {
+    if (available === 0) return "Fully Booked"
+    if (available <= total * 0.3) return "Limited Space"
+    return "Available"
 }
-
 
 
 export default function DashboardPage() {
 
-    const [bookings, setBookings] = useState<BookingDataProps[]>([
-    {id: 1, title: "Meeting Room", date: "2025-10-11", startTime: "11:00", endTime: "12:00" },
-    {id: 2, title: "Collaborative Boardroom", date: "2026-11-11", startTime: "18:00", endTime: "20:00" },
-    {id: 3, title: "VR Headset", date: "2026-09-14", startTime: "18:00", endTime: "19:00" },
-    {id: 4, title: "AI Server", date: "2002-11-02", startTime: "14:00", endTime: "15:00" },
-    {id: 5, title: "Meeting Room", date: "2025-10-11", startTime: "11:00", endTime: "12:00" },
-    {id: 6, title: "Collaborative Boardroom", date: "2027-02-11", startTime: "18:00", endTime: "20:00" },
-    {id: 7, title: "VR Headset", date: "2027-09-14", startTime: "18:00", endTime: "19:00" },
-    {id: 8, title: "AI Server", date: "2025-12-10", startTime: "14:00", endTime: "15:00" }
-    ])
+    const [bookings, setBookings] = useState<BookingDto[]>([]);
+    const [availability, setAvailability] = useState<ResourceAvailabilityDto[]>([]);
 
-
-    const [overviewData] = useState<OverviewDataProps[]>([
-    { id: 1, title: "Available Desks", total: 15, available: 12 },
-    { id: 2, title: "Meeting Rooms", total: 4, available: 2 },
-    { id: 3, title: "VR Headsets", total: 4, available: 3 },
-    { id: 4, title: "AI Server Instance", total: 1, available: 1 },
-    ]);
-
-    const [resourceData] = useState<ResourceDataProps[]>([
-        { id: 1, image: hotDesksImg, title: "Dedicated Hot Desks", totalValue: 15, freeValue: 12, available: "Available" },
-        { id: 2, image: boardroomImg, title: "Collaborative Boardroom", totalValue: 4, freeValue: 2, available: "Limited Space" },
-        { id: 3, image: vrHeadsetImg, title: "VR Headset", totalValue: 4, freeValue: 3, available: "Available" },
-        { id: 4, image: aiServerImg, title: "AI Server", totalValue: 1, freeValue: 0, available: "Fully Booked" }
-    ])
-
-
+    useEffect(() => {
+        apiGetMyBookings().then(setBookings).catch(console.error);
+        apiGetResourceAvailability().then(setAvailability).catch(console.error);
+    }, []);
 
     const today = new Date().toISOString().split("T")[0];
 

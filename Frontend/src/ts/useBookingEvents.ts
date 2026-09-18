@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
-import { connection, startConnection, type BookingDto } from './signalr'
+import { connection, startConnection} from './signalr'
+import type { BookingDto } from './dto/BookingDto'
 
 export interface BookingEventHandlers {
   onCreated?: (b: BookingDto) => void

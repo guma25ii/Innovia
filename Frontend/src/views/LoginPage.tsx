@@ -11,11 +11,12 @@ import { useAuth, type UserRole } from "../ts/types/AuthContext.tsx";
 
 const ROLE_CLAIM = "http://schemas.microsoft.com/ws/2008/06/identity/claims/role";
 const NAME_CLAIM ="unique_name"
+const ID_CLAIM = "sub"
 function LoginPage() {
 
 
 	const navigate = useNavigate();
-	const { setUserRole, setUserName: setAuthUserName } = useAuth();
+	const { setUserRole, setUserName: setAuthUserName, setUserId } = useAuth();
 	const [password, setPassword] = useState("");
 	const [username, setUserName] = useState("");
 	const [errorMessage, setErrorMessage]= useState<string>("")
@@ -29,6 +30,8 @@ function LoginPage() {
 			setUserRole(role);
 			const name = decoded[NAME_CLAIM]
 			setAuthUserName(name)
+			const id = decoded[ID_CLAIM]
+			setUserId(id)
 			setErrorMessage("");
 			navigate("/")
 			return result;

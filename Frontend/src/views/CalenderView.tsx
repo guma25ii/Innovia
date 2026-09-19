@@ -31,19 +31,11 @@ interface CategoryProps {
   dayBoundaries: DayBoundariesExternal
 }
 
-/*function toCalendarEvent(b: BookingDto): CalendarEventExternal {
+interface CustomCalendarEventExternal extends CalendarEventExternal{
+    disabled?: boolean
+}
 
 
-    return {
-        id: b.id,
-        title: b.resourceName || `Resurs ${b.resourceId}`,
-        start: toZonedDateTimeFromStrings(b.date, b.startTime),
-        end: toZonedDateTimeFromStrings(b.date, b.endTime),
-        _options: {
-            [b.userId !== ]
-        }
-    }
-}*/
 
 export default function CalenderView({selectedResource, selectedDate, dayBoundaries}: CategoryProps){
     const authContext = useAuth();
@@ -52,18 +44,21 @@ export default function CalenderView({selectedResource, selectedDate, dayBoundar
     const [calendarControls] = useState(() => createCalendarControlsPlugin());
     const eventModal = createEventModalPlugin()
 
-    function toCalendarEvent(b: BookingDto): CalendarEventExternal {
-        const calenderEvent: CalendarEventExternal = {
+    function toCalendarEvent(b: BookingDto): CustomCalendarEventExternal {
+        const calenderEvent: CustomCalendarEventExternal = {
             id: b.id,
             title: b.resourceName || `Resurs ${b.resourceId}`,
             start: toZonedDateTimeFromStrings(b.date, b.startTime),
             end: toZonedDateTimeFromStrings(b.date, b.endTime),
+            disabled: false
         }
 
-        if(b.userId !== authContext.userId) calenderEvent._options = {
-            additionalClasses: ['booking-taken']
+        if(b.userId !== authContext.userId){
+            calenderEvent.disabled = true
+            calenderEvent._options = {
+                additionalClasses: ['booking-taken']
+            }
         }
-
         return calenderEvent
     }
 
@@ -84,6 +79,15 @@ export default function CalenderView({selectedResource, selectedDate, dayBoundar
             nDays: 5
         },
 
+        callbacks: {
+            onEventClick: (calenderEvent: CustomCalendarEventExternal) => {
+                if(calenderEvent.disabled)
+                    eventModal.close();
+            }
+        },
+
+
+
         locale: 'sv-SE',
 
         timezone: 'Europe/Stockholm',
@@ -101,6 +105,7 @@ export default function CalenderView({selectedResource, selectedDate, dayBoundar
         events: [],
         plugins: [eventsService, eventModal, calendarControls]
     })
+
 
     useEffect(() => {
         calendarControls.setDate(selectedDate ?? Temporal.Now.plainDateISO())

@@ -4,11 +4,11 @@ export async function apiRegisterAdmin(email: string, userName: string, password
 	const token = localStorage.getItem("token");
 	
 	const response = await axios.post("/api/admin/register", {
-		headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-			email: email,
-			userName: userName,
-			password: password
-	
+		email: email,
+		userName: userName,
+		password: password
+	}, {
+		headers: token ? { Authorization: `Bearer ${token}` } : undefined
 	});
 
 	console.log(response.data);

@@ -7,6 +7,50 @@
     overflow-y: auto;
 }
 
+.summaryHeader{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.summaryHeader h2{
+    margin: 0;
+    color: #1f2937;
+    font-size: 24px;
+    font-weight: 700;
+}
+
+.adminButton{
+    flex: 0 0 auto;
+    background-color: #14b8a6;
+    color: rgb(241, 240, 240);
+    border: 1px solid #0f9f91;
+    padding: 10px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 1.25;
+    box-shadow: 0 2px 5px rgba(20, 184, 166, 0.18);
+    transition: background-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.adminButton:hover,
+.adminButton:focus-visible{
+    background-color: #0f9f91;
+    box-shadow: 0 4px 10px rgba(20, 184, 166, 0.25);
+}
+
+.adminButton:focus-visible{
+    outline: 3px solid rgba(20, 184, 166, 0.28);
+    outline-offset: 2px;
+}
+
+.adminButton:active{
+    transform: translateY(1px);
+}
+
 .summaryCardContent{
     display: flex;
     flex-direction: row;

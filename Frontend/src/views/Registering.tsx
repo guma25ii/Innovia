@@ -4,7 +4,11 @@ import "./CSS/LoginPage.css";
 import { Link } from "react-router-dom";
 import { useNavigate } from "react-router-dom";
 
-function RegisteringPage() {
+interface RegisterPageProps{
+	registerApiCall: (email: string, userName: string, password: string) => Promise<any>
+}
+
+function RegisteringPage({registerApiCall}: RegisterPageProps) {
     const navigate = useNavigate();
 	const [email, setEmail] = useState("");
 	const [password, setPassword] = useState("");
@@ -14,7 +18,7 @@ function RegisteringPage() {
 
 	async function funcRegister(email: string, userName: string, password: string) {
         try{
-            const result = await apiRegister(email, userName, password);
+            const result = await registerApiCall(email, userName, password);
             setErrorMessage("");
             setSuccessMessage("Registrering lyckades");
             setTimeout(() => {

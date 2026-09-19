@@ -100,8 +100,10 @@ const filteredBookings = bookingRow.filter(booking => {
 
   return (
     <div className='summaryContent'>
-       <h2>System Activity Summary</h2>
-       <button onClick={() => setIsOpen(true)}>new Admin</button>
+             <div className='summaryHeader'>
+                 <h2>System Activity Summary</h2>
+                 <button className='adminButton' onClick={() => setIsOpen(true)}>+ New Admin</button>
+             </div>
        <Popup 
             children={<RegisteringPage registerApiCall={apiRegisterAdmin}/>}
             isOpen={isOpen}

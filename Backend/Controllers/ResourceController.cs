@@ -31,5 +31,14 @@ public class ResourceController(ResourceRepository repo) : ControllerBase
 
         return Ok(dtos);
     }
+
+    [HttpGet("availability")]
+    public async Task<IActionResult> GetAvailability()
+    {
+        var now = DateTime.Now;
+        var summary = await _repo.GetAvailabilitySummary(
+            DateOnly.FromDateTime(now), TimeOnly.FromDateTime(now));
+        return Ok(summary);
+    }
 }
 

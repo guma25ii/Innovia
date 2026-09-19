@@ -22,6 +22,7 @@ import { useBookingEvents } from "../ts/useBookingEvents";
 import { useAuth } from "../ts/types/AuthContext";
 import type { BookingDto } from "../ts/dto/BookingDto";
 import { createCalendarControlsPlugin } from "@schedule-x/calendar-controls";
+import './CSS/BookingTaken.css'
 
 
 interface CategoryProps {
@@ -30,7 +31,7 @@ interface CategoryProps {
   dayBoundaries: DayBoundariesExternal
 }
 
-function toCalendarEvent(b: BookingDto): CalendarEventExternal {
+/*function toCalendarEvent(b: BookingDto): CalendarEventExternal {
 
 
     return {
@@ -38,8 +39,11 @@ function toCalendarEvent(b: BookingDto): CalendarEventExternal {
         title: b.resourceName || `Resurs ${b.resourceId}`,
         start: toZonedDateTimeFromStrings(b.date, b.startTime),
         end: toZonedDateTimeFromStrings(b.date, b.endTime),
+        _options: {
+            [b.userId !== ]
+        }
     }
-}
+}*/
 
 export default function CalenderView({selectedResource, selectedDate, dayBoundaries}: CategoryProps){
     const authContext = useAuth();
@@ -47,6 +51,21 @@ export default function CalenderView({selectedResource, selectedDate, dayBoundar
     const eventsService = useState(() => createEventsServicePlugin())[0]
     const [calendarControls] = useState(() => createCalendarControlsPlugin());
     const eventModal = createEventModalPlugin()
+
+    function toCalendarEvent(b: BookingDto): CalendarEventExternal {
+        const calenderEvent: CalendarEventExternal = {
+            id: b.id,
+            title: b.resourceName || `Resurs ${b.resourceId}`,
+            start: toZonedDateTimeFromStrings(b.date, b.startTime),
+            end: toZonedDateTimeFromStrings(b.date, b.endTime),
+        }
+
+        if(b.userId !== authContext.userId) calenderEvent._options = {
+            additionalClasses: ['booking-taken']
+        }
+
+        return calenderEvent
+    }
 
     useBookingEvents({
         onCreated: (b) => eventsService.add(toCalendarEvent(b)),

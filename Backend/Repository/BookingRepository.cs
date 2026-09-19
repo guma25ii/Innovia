@@ -74,6 +74,31 @@ public async Task<List<BookingDto>> ListAllBookingsWithDetails(string? userId=nu
         .ToListAsync();
 }
 
+public async Task<List<AnonymousBookingDto>> ListAllBookingsWithAnonimity(string? userId=null)
+{
+    var query = _db.Bookings.Where(b => userId == null || b.UserId == userId);
+
+    return await query
+        .Join(_db.Resources,
+            b => b.ResourceId,
+            r => r.Id,
+            (b, r) => new { b, r })
+        .Join(_db.Users,
+            br => br.b.UserId,
+            u => u.Id,
+            (br, u) => new AnonymousBookingDto
+            {
+                Id = br.b.Id,
+                UserId = br.b.UserId,
+                ResourceId = br.b.ResourceId,
+                ResourceName = br.r.Name,
+                Date = br.b.Date,
+                StartTime = br.b.StartTime,
+                EndTime = br.b.EndTime
+            })
+        .ToListAsync();
+}
+
   public async Task<bool> CancelBooking(Booking booking)
   {
     _db.Bookings.Remove(booking);

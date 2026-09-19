@@ -5,7 +5,6 @@ import './CSS/CalendarPage.css'
 import { apiGetAllResources } from "../ts/apiCalls/Resource";
 import type { ResourceDto } from "../ts/dto/ResourceDTO";
 import type { DayBoundariesExternal } from "@schedule-x/calendar";
-import { useBookingEvents } from "../ts/useBookingEvents";
 
 export type ReserveModel = {
   selectedCategory: string,

@@ -5,6 +5,9 @@ import BookingSummary from '../components/BookingSummary';
 import { apiDeleteBooking, apiGetAllBookings } from '../ts/apiCalls/Booking';
 import { useAuth } from '../ts/types/AuthContext';
 import { useBookingEvents } from '../ts/useBookingEvents';
+import Popup from '../components/Popup';
+import RegisteringPage from './Registering';
+import { apiRegisterAdmin } from '../ts/apiCalls/Admin';
 
 
 interface AdminDataProps{
@@ -32,7 +35,8 @@ export default function AdminPage() {
     const [endDate, setEndDate] = useState<string>();
     const [startDate, setStartDate] = useState<string>();
     const [errorMessage, setErrorMessage] = useState<string>("");
-        
+    const [isOpen, setIsOpen] = useState(false);
+
     useBookingEvents(
     {
         onCreated: (b) => {
@@ -96,7 +100,15 @@ const filteredBookings = bookingRow.filter(booking => {
 
   return (
     <div className='summaryContent'>
-       <h2>System Activity Summary</h2>
+             <div className='summaryHeader'>
+                 <h2>System Activity Summary</h2>
+                 <button className='adminButton' onClick={() => setIsOpen(true)}>+ New Admin</button>
+             </div>
+       <Popup 
+            children={<RegisteringPage registerApiCall={apiRegisterAdmin}/>}
+            isOpen={isOpen}
+            onClose={() => setIsOpen(false)}
+        />
        <div className='summaryCardContent'>
         {summary.map(item => ( 
         <SummaryCard 

@@ -8,6 +8,7 @@ import RegisteringPage from './views/Registering';
 import './App.css'
 import { AuthProvider } from './ts/types/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
+import { apiRegister } from './ts/apiCalls/User';
 
 
 function App() {
@@ -17,7 +18,7 @@ function App() {
       <BrowserRouter>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
-          <Route path="/register" element={<RegisteringPage />} />
+          <Route path="/register" element={<RegisteringPage registerApiCall={apiRegister}/>} />
           
           <Route path="/" element={ 
             <ProtectedRoute>

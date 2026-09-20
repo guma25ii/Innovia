@@ -28,7 +28,12 @@ public class BookingService(BookingRepository repo)
 
   public async Task<List<BookingDto>> ListAllBookingsWithDetails(string userId)
   {
-      return await _repo.ListAllBookingsWithDetails(userId);
+    return await _repo.ListAllBookingsWithDetails(userId);
+  }
+
+  public async Task<List<AnonymousBookingDto>> ListAllBookingsWithAnonimity()
+  {
+    return await _repo.ListAllBookingsWithAnonimity();
   }
 
   public async Task<List<BookingDto>> ListAllBookingsWithDetails()

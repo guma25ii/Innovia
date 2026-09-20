@@ -16,6 +16,7 @@ export type ReserveModel = {
 
 
 export default function CalendarPage() {
+  
   const [dayBoundaries, setdayBoundaries] = useState<DayBoundariesExternal>({
     start: '06:00',
     end: '18:00'

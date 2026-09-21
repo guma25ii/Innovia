@@ -44,8 +44,7 @@ export default function CalendarPage() {
     
   },[])
 
-  const categoryFilter = allresources.map((c) => c.type)
-  const categoryOptions =[...new Set(categoryFilter)]
+  
   const filteredCategory = allresources.filter(c => c.type === reserveModel.selectedCategory);
 
 
@@ -63,7 +62,7 @@ export default function CalendarPage() {
           <ReserveCard 
           reserveModel={reserveModel}
           setReserveModel={setReserveModel}
-          categoryOptions={categoryOptions} 
+          resources={allresources} 
           filteredCategory={filteredCategory} 
           dayBoundaries={dayBoundaries}/>
         </div>

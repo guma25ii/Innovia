@@ -44,8 +44,7 @@ export default function CalendarPage() {
     
   },[])
 
-  //const categoryFilter = allresources.map((c) => c.type)
-  //const categoryOptions =[...new Set(categoryFilter)]
+  
   const filteredCategory = allresources.filter(c => c.type === reserveModel.selectedCategory);
 
 

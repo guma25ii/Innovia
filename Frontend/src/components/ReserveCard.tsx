@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import './CSS/ReserveCard.css'
-import type { BookingDataProps } from '../views/DashboardPage'
 import type { ReserveModel } from '../views/CalendarPage'
 import type { ResourceDto } from '../ts/dto/ResourceDTO'
 import type { DayBoundariesExternal } from '@schedule-x/calendar'
@@ -13,7 +12,7 @@ import { useAuth } from '../ts/types/AuthContext'
 interface CategoryProps {
     reserveModel: ReserveModel
     setReserveModel: React.Dispatch<React.SetStateAction<ReserveModel>>
-    categoryOptions: string[],
+    resources: ResourceDto[],
     filteredCategory: ResourceDto[],
     dayBoundaries: DayBoundariesExternal
 }
@@ -25,7 +24,7 @@ function toTemporalTime(time: string): string {
 
 
 export default function ReserveCard({
-    categoryOptions, 
+    resources, 
     filteredCategory, 
     reserveModel, 
     setReserveModel, 
@@ -57,14 +56,6 @@ export default function ReserveCard({
         setSuccessMessage("");
         return
     }
-
-    const newBooking: BookingDataProps = {
-        id: Date.now(),
-        title: reserveModel.selectedResource,
-        date: reserveModel.selectedDate.toString(), //Could posibly switch to temporal instead of using string!!!
-        startTime: reserveModel.selectedStartTime.toString(),
-        endTime: reserveModel.selectedEndTime.toString()
-    }
     
     const foundResource = filteredCategory.find(resource => resource.name === reserveModel.selectedResource)
     if(!foundResource)
@@ -86,7 +77,6 @@ export default function ReserveCard({
     })*/
     setErrorMessage("");
     setSuccessMessage("Booking Confirmed");
-    console.log(newBooking);
 }
     //Logical relationship between start and end time
     const maxStartTime: string = reserveModel.selectedEndTime? 
@@ -97,24 +87,33 @@ export default function ReserveCard({
     `${parseInt(reserveModel.selectedStartTime.toString().split(':')[0], 10) + 1}:00` : 
     `${parseInt(dayBoundaries.start.toString().split(':')[0], 10) + 1}:00`
 
+    const categoryFilter = resources.map((c) => c.type);
+    const categoryOptions =[...new Set(categoryFilter)]
+
   return (
     <div className='reserveCard'>
         <label htmlFor="categoryType">Category</label>
-        <select id="categoryType" className='selectValue' value={reserveModel.selectedCategory} onChange={(e) => setReserveModel({
-            ...reserveModel,
-            selectedCategory: e.target.value
-        })}>
-            {categoryOptions.map(cat => (
-                <option 
-                key={cat}
-                value={cat}>{cat}</option>
-            ))}
+        <select id="categoryType" className='selectValue' value={reserveModel.selectedCategory} onChange={(e) => {
+            setReserveModel({
+                ...reserveModel,
+                selectedCategory: e.target.value,
+                selectedResource: resources.find((resource => resource.type === e.target.value))?.name ?? ''
+            })
+        }
+        }>
+            {
+                categoryOptions.map(cat => (
+                    <option 
+                    key={cat}
+                    value={cat}>{cat}</option>
+                ))
+            }
         </select>
 
         <label htmlFor="resourceType">Resource</label>
         <select id='resourceType' className='selectValue' value={reserveModel.selectedResource} onChange={(e) => setReserveModel({
             ...reserveModel,
-            selectedResource: e.target.value
+            selectedResource: e.target.value,
         })}>
          {filteredCategory.map(item => (
             <option

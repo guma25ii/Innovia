@@ -4,7 +4,8 @@ Bokningssystem för kontorsresurser — mötesrum, skrivbord, VR-headsets och AI
 
 ## Produktion server
 
-innovia.froden.nu
+[innovia.froden.nu
+](https://innovia.froden.nu/login)
 
 ## Förutsättningar
 

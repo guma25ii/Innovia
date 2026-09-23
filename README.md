@@ -2,6 +2,10 @@
 
 Bokningssystem för kontorsresurser — mötesrum, skrivbord, VR-headsets och AI-servrar. Backend i ASP.NET Core, frontend i React/Vite.
 
+## Produktion server
+
+innovia.froden.nu
+
 ## Förutsättningar
 
 - [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)

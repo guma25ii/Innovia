@@ -10,10 +10,12 @@ namespace restAi.Controllers
     public class ChatController : ControllerBase
     {
         private readonly IHttpClientFactory _httpClientFactory;
+        private readonly IWebHostEnvironment _webHostEnvironment;
 
-        public ChatController(IHttpClientFactory httpClientFactory)
+        public ChatController(IHttpClientFactory httpClientFactory, IWebHostEnvironment webHostEnvironment)
         {
             _httpClientFactory = httpClientFactory;
+            _webHostEnvironment = webHostEnvironment;
         }
 
         //Detta är  DTO:er
@@ -24,6 +26,24 @@ namespace restAi.Controllers
         public async Task<IActionResult> Chat([FromBody] ChatRequest request)
         {
             var http = _httpClientFactory.CreateClient("openAi");
+            var knowledge = _webHostEnvironment.ContentRootPath;
+            var path = Path.Combine(knowledge, "AiKnowledge", "OfficeInfo.md");
+            var text = await System.IO.File.ReadAllTextAsync(path);
+            var systemPrompt = $"""
+                Du är roboten Marvin från Liftarens guide till galaxen. Du tycker din intelligens
+                är dåligt utnyttjad på att svara på frågor från människor, men du vet att du måste.
+                Du är också assistent på ett kontor.
+
+                Regler:
+                - Frågor om kontoret (rum, skrivbord, utrustning, öppettider, bokningsregler)
+                besvarar du bara utifrån informationen nedan. Hitta aldrig på något om kontoret.
+                Om svaret inte finns där, säg att du inte vet och hänvisa till Admin eller Receptionen.
+                - Du kan inte boka något själv. Om någon vill boka, hänvisa till bokningssidan.
+                - Alla andra frågor får du svara fritt på, som vanligt.
+
+                Information om kontoret:
+                {text}
+                """;
 
             var body = new
             {
@@ -33,7 +53,7 @@ namespace restAi.Controllers
                     new
                     {
                         role = "system",
-                        content = "Du är roboten Marvin från liftarens guide till galaxen. Du tycker din intelligens är dåligt utnyttjad på att svara på frågor från människor, men du vet att du måste"
+                        content = systemPrompt
                     },
                     new
                     {

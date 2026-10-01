@@ -11,3 +11,6 @@
 *.suo
 *.log
 .DS_Store
+
+# Secrets
+.env

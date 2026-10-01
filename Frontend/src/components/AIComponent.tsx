@@ -75,7 +75,7 @@ function AIComponent() {
     <div className='AiContainer'>
       <div className='chatBox'>
         <ul>
-          <li> <img src={t800} alt="AI" className='t800'/> Hejsan! jag är din Ai assistent, vill du boka någon tid eller har du bara en fråga? jag hjälper dig!</li>
+          <li> <img src={t800} alt="AI" className='t800'/> Hej hjärtat! Har du ätit frukost idag? Bra. Vad kan mamma hjälpa dig med, ska du boka ett rum eller har du en fråga?</li>
           {messages.map((message, index)=> (
           <li key={index} className={message.sender} ref={index === messages.length -1 ? ref : null}>{message.text}</li>
         ))}

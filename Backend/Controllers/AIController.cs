@@ -1,22 +1,29 @@
+using System.Security.Claims;
 using System.Text;
 using System.Text.Json;
 using Backend.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Configuration.UserSecrets;
 
 namespace restAi.Controllers
 {
+    [Authorize]
     [Route("api/[controller]")]
     [ApiController]
-    public class ChatController : ControllerBase
+    public class AIController : ControllerBase
     {
         private readonly IHttpClientFactory _httpClientFactory;
         private readonly IWebHostEnvironment _webHostEnvironment;
 
-        public ChatController(IHttpClientFactory httpClientFactory, IWebHostEnvironment webHostEnvironment)
+        private readonly BookingService _bookingservice;
+
+        public AIController(IHttpClientFactory httpClientFactory, IWebHostEnvironment webHostEnvironment, BookingService bookingService)
         {
             _httpClientFactory = httpClientFactory;
             _webHostEnvironment = webHostEnvironment;
+            _bookingservice = bookingService;
         }
 
         //Detta är  DTO:er
@@ -25,6 +32,7 @@ namespace restAi.Controllers
         public record ChatHistoryItem(string sender, string text);
 
         private const int MaxHistory = 20;
+        private const int MaxToolRounds = 5;
 
         [HttpPost]
         public async Task<IActionResult> Chat([FromBody] ChatRequest request)
@@ -86,45 +94,95 @@ namespace restAi.Controllers
                 inputs.Add(new  {role = message.sender == "You" ? "user" : "assistant", content = message.text});
             }
 
-
-
-
             // Anonymt objekt som bara finns för att serialiseras till det JSON-format OpenAI förväntar sig.
             // Egenskapsnamnen (model, input, role, content) blir exakt fältnamnen i JSON:en.
             var body = new
             {
                 model = "gpt-4.1",
                 // Listan med meddelanden som modellen får se.
-                input = inputs
+                input = inputs,
+                tools = new object[]
+                {
+                    new 
+                    {
+                        type = "function",
+                        name = "get_my_bookings",
+                        description = "hämtar den inloggade användarens egna bokningar(resurs, datum, starttid och sluttid). Använd när användaren frågar om sina bokningar",
+                        parameters =  new {
+                            type = "object",
+                            properties = new {},
+                            required = new string[] {},
+                            additionalProperties = false,
+                        },
+                    strict = true
+                    }
+                }
             };
             // Utgående data: Serialize gör om objektet till en JSON-sträng,
             // och StringContent paketerar den som HTTP-body med teckenkodning UTF-8 och content-type application/json
-            var content = new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json");
-            // skickar Post anropet och inväntar svaret, responses läggs ihop med klientens BaseAddress.
-            var response = await http.PostAsync("responses", content);
-            // Svarets body som läses som en sträng, denna skrivs ut till konsolen
-            var raw = await response.Content.ReadAsStringAsync();
-            System.Console.WriteLine("raw" + raw);
-            // Kontrollerar statuskoden innan vi parsar
-            if (!response.IsSuccessStatusCode)
+            string? reply = null;
+            for(int i = 0; i < MaxToolRounds; i++)
             {
-                System.Console.WriteLine("något fel med openAi api förfrågan");
-                return BadRequest("Något gick fel, försök igen senare");
+                var content = new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json");
+                
+                // skickar Post anropet och inväntar svaret, responses läggs ihop med klientens BaseAddress.
+                var response = await http.PostAsync("responses", content);
+                // Svarets body som läses som en sträng, denna skrivs ut till konsolen
+                var raw = await response.Content.ReadAsStringAsync();
+                System.Console.WriteLine("raw" + raw);
+                // Kontrollerar statuskoden innan vi parsar
+                if (!response.IsSuccessStatusCode)
+                {
+                    System.Console.WriteLine("något fel med openAi api förfrågan");
+                    return BadRequest("Något gick fel, försök igen senare");
+                }
+                //gör om strängen till en trädstruktur som går att navigera i
+                var doc = JsonDocument.Parse(raw);
+                //Root element är det yttersa objektet i json svaret
+                var root = doc.RootElement;
+                // Navigerar i svarets JSON: output → första meddelandet → content → första textdelen → text.
+                // GetString() hämtar värdet som string, och ?? ger "inget svar" som fallback om värdet är null.
+                var outputs = root.GetProperty("output").EnumerateArray();
+                var hadToolCall = false;
+                foreach(JsonElement item in outputs)
+                {
+                    var type = item.GetProperty("type").GetString(); 
+                    if(type == "function_call")
+                    {
+                        hadToolCall = true;
+                        inputs.Add(item.Clone());
+                        var name = item.GetProperty("name").GetString();
+                        var callId = item.GetProperty("call_id").GetString();
+                        string toolOutput;
+                        if(name == "get_my_bookings")
+                        {
+                            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+                            var bookings = await _bookingservice.ListAllBookingsWithDetails(userId!);
+                            toolOutput = JsonSerializer.Serialize(bookings);
+                        }
+                        else
+                        {
+                            toolOutput = "Okänt verktyg";
+                        }
+                    inputs.Add(new
+                    {
+                        type = "function_call_output",
+                        call_id = callId,
+                        output = toolOutput
+                    });
+                    }else if(type == "message")
+                    {
+                        reply = 
+                        item.GetProperty("content")[0]
+                        .GetProperty("text")
+                        .GetString() ?? "inget svar";
+                    }
+                }
+                if(!hadToolCall){
+                    break;
+                }
             }
-            //gör om strängen till en trädstruktur som går att navigera i
-            var doc = JsonDocument.Parse(raw);
-            //Root element är det yttersa objektet i json svaret
-            var root = doc.RootElement;
-            // Navigerar i svarets JSON: output → första meddelandet → content → första textdelen → text.
-            // GetString() hämtar värdet som string, och ?? ger "inget svar" som fallback om värdet är null.
-            var answer = new ChatReply
-            (
-            reply: root.GetProperty("output")[0]
-            .GetProperty("content")[0]
-            .GetProperty("text")
-            .GetString() ?? "inget svar"
-            );
-            return Ok(answer);
+            return Ok(new ChatReply(reply?? "inget svar"));
         }
     }
 }

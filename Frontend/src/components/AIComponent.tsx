@@ -2,19 +2,17 @@ import { useEffect, useState } from 'react'
 import './Css/AIComponent.css'
 import { useRef } from 'react'
 import t800 from '../assets/T-800.jpg'
+import { apiChat } from '../ts/apiCalls/Booking'
 
 
-type Role = "You" | "Marvin"
+ export type Role = "You" | "Marvin"
 
 
-type Answer = {
+ export type Answer = {
   sender: Role,
   text: string,
 }
 function AIComponent() {
-
-
-
 
   const [userInput, setUserInput] = useState<string>("");
   const [messages, setMessages] = useState<Answer[]>([]);
@@ -47,17 +45,7 @@ function AIComponent() {
     setMessages(newMessages)
     setUserInput("");
     setIsLoading(true);
-      const response = await fetch("http://localhost:5109/api/chat", {
-        method: "POST",
-        headers: {"content-Type": "application/json"},
-        body: JSON.stringify({messages: newMessages }),
-      });
-      if(!response.ok){
-        throw new Error("failed response")
-      }
-      const data = await response.json();
-      console.log(data);
-
+    const data = await apiChat(newMessages);
       //AI svaret skapas här
       const theAnswer: Answer = {
         sender: "Marvin",

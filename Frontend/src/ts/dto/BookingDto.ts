@@ -8,3 +8,7 @@ export type BookingDto = {
   startTime: string
   endTime: string
 }
+
+export type ChatReply = {
+  reply: string
+}

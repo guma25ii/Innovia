@@ -23,6 +23,7 @@ function AIComponent() {
 
 
 
+
   //När ett nytt meddelande skrivs så hoppar scroller ner till början på det nya meddelandet med UseRef
   //Här är beroendet satt på messages då det uppdateras via You eller Marvin
     useEffect(()=> {
@@ -42,13 +43,14 @@ function AIComponent() {
         text: userInput
       }
     //messages är den gamla listan och theMessage är objectet som läggs till i listan
-    setMessages([...messages, myMessage])
+    const newMessages = [...messages, myMessage]
+    setMessages(newMessages)
     setUserInput("");
     setIsLoading(true);
       const response = await fetch("http://localhost:5109/api/chat", {
         method: "POST",
         headers: {"content-Type": "application/json"},
-        body: JSON.stringify({question: userInput }),
+        body: JSON.stringify({messages: newMessages }),
       });
       if(!response.ok){
         throw new Error("failed response")

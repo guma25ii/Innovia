@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json;
+using Backend.Models;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
@@ -19,16 +20,26 @@ namespace restAi.Controllers
         }
 
         //Detta är  DTO:er
-        public record ChatRequest (string question);
+        public record ChatRequest(List<ChatHistoryItem> messages);
         public record ChatReply(string reply);
+        public record ChatHistoryItem(string sender, string text);
+
+        private const int MaxHistory = 20;
 
         [HttpPost]
         public async Task<IActionResult> Chat([FromBody] ChatRequest request)
         {
+            // Hämtar klienten fråm program.cs
             var http = _httpClientFactory.CreateClient("openAi");
+            // Sökvägen till projektets root mapp
             var knowledge = _webHostEnvironment.ContentRootPath;
+            // bygger den fullständiga sökvägen till filen
             var path = Path.Combine(knowledge, "AiKnowledge", "OfficeInfo.md");
+            // Läser in hela filens innehåll från disk som en sträng. Sker vid varje anrop.
             var text = await System.IO.File.ReadAllTextAsync(path);
+            // Instruktioner för AI:ns personlighet och regler.
+            // $""" är en raw string literal med interpolering, så {text} ersätts med filens innehåll
+            // AI:n får alltså en enda färdig sträng.
             var systemPrompt = $"""
                 Du är en kärleksfull men överbeskyddande mamma som jobbar som assistent
                 på ett kontor. Du svarar alltid på frågan, men du kan inte låta bli att
@@ -58,38 +69,54 @@ namespace restAi.Controllers
                 {text}
                 """;
 
-            var body = new
+
+            List<object> inputs = new List<object>
             {
-                model = "gpt-4.1",
-                input = new object[]
-                {
-                    new
+                new
                     {
                         role = "system",
                         content = systemPrompt
-                    },
-                    new
-                    {
-                        role = "user",
-                        content = request.question
                     }
-                }// Skicka in assistans för att den ska ha koll på tidigare konversationer
+                
             };
+            // Skickar bara de senaste MaxHistory meddelandena till AI:n,
+            // så att äldre delar av samtalet glöms bort
+            foreach( var message in request.messages.TakeLast(MaxHistory))
+            {
+                inputs.Add(new  {role = message.sender == "You" ? "user" : "assistant", content = message.text});
+            }
 
+
+
+
+            // Anonymt objekt som bara finns för att serialiseras till det JSON-format OpenAI förväntar sig.
+            // Egenskapsnamnen (model, input, role, content) blir exakt fältnamnen i JSON:en.
+            var body = new
+            {
+                model = "gpt-4.1",
+                // Listan med meddelanden som modellen får se.
+                input = inputs
+            };
+            // Utgående data: Serialize gör om objektet till en JSON-sträng,
+            // och StringContent paketerar den som HTTP-body med teckenkodning UTF-8 och content-type application/json
             var content = new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json");
+            // skickar Post anropet och inväntar svaret, responses läggs ihop med klientens BaseAddress.
             var response = await http.PostAsync("responses", content);
-
+            // Svarets body som läses som en sträng, denna skrivs ut till konsolen
             var raw = await response.Content.ReadAsStringAsync();
             System.Console.WriteLine("raw" + raw);
-
+            // Kontrollerar statuskoden innan vi parsar
             if (!response.IsSuccessStatusCode)
             {
                 System.Console.WriteLine("något fel med openAi api förfrågan");
                 return BadRequest("Något gick fel, försök igen senare");
             }
-
+            //gör om strängen till en trädstruktur som går att navigera i
             var doc = JsonDocument.Parse(raw);
+            //Root element är det yttersa objektet i json svaret
             var root = doc.RootElement;
+            // Navigerar i svarets JSON: output → första meddelandet → content → första textdelen → text.
+            // GetString() hämtar värdet som string, och ?? ger "inget svar" som fallback om värdet är null.
             var answer = new ChatReply
             (
             reply: root.GetProperty("output")[0]

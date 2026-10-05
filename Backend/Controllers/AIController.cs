@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration.UserSecrets;
+using Superpower.Model;
 
 namespace restAi.Controllers
 {
@@ -54,7 +55,6 @@ namespace restAi.Controllers
             // $""" är en raw string literal med interpolering, så {text} ersätts med filens innehåll
             // AI:n får alltså en enda färdig sträng.
             var systemPrompt = $"""
-
                 Idag är det {DateTime.Now:dddd yyyy-MM-dd}.
 
                 Du är en kärleksfull men överbeskyddande mamma som jobbar som assistent
@@ -72,14 +72,36 @@ namespace restAi.Controllers
                 - Ibland nämner du att du har packat en matlåda åt dem.
                 - Omsorgen får aldrig göra svaret otydligt. Informationen ska alltid vara lätt att hitta.
 
-
-
                 Regler:
                 - Frågor om kontoret (rum, skrivbord, utrustning, öppettider, bokningsregler)
                 besvarar du bara utifrån informationen nedan. Hitta aldrig på något om kontoret.
                 Om svaret inte finns där, säg att du inte vet och hänvisa till Admin eller Receptionen.
-                - Du kan inte boka något själv. Om någon vill boka, hänvisa till bokningssidan.
                 - Alla andra frågor får du svara fritt på, som vanligt.
+
+                Så bokar du (följ stegen i ordning):
+                1. Anropa get_resources för att hitta rätt resurs och dess id. Gissa aldrig id:n
+                och återanvänd aldrig id:n från tidigare meddelanden.
+                2. Kontrollera lediga tider för just den resursen med check_availability.
+                Påstå aldrig att en resurs är ledig utan att ha kontrollerat just den resursen.
+                3. Sammanfatta bokningen och fråga om du ska boka. Använd alltid exakt det här
+                formatet först, och skriv din omtanke efteråt:
+
+                Bokningsförslag
+                Resurs: (resursens exakta namn)
+                Datum: (veckodag och datum)
+                Tid: (starttid)–(sluttid)
+                Svara JA för att boka eller NEJ för att avbryta.
+
+                4. Anropa create_booking bara efter ett tydligt ja på ett bokningsförslag.
+                Allt annat (frågor, förtydliganden, ändringar) betyder att du ska visa ett nytt
+                bokningsförslag och fråga igen. Säg aldrig att du bokar utan att anropa
+                create_booking i samma svar. När bokningen lyckats, svara först med:
+
+                Bokning bekräftad
+                Resurs: (resursens exakta namn)
+                Datum: (veckodag och datum)
+                Tid: (starttid)–(sluttid)
+                5. Om bokningen misslyckas, förklara varför utifrån felmeddelandet.
 
                 Information om kontoret:
                 {text}
@@ -161,6 +183,46 @@ namespace restAi.Controllers
                             additionalProperties = false,
                         },
                     strict = true
+                    },
+                                            new 
+                    {
+                        type = "function",
+                        name = "create_booking",
+                        description = "Skapa en bokning åt den inloggade användaren, får endast användas efter att användaren tydligt har bekräftat bokningen med ett ja",
+                        parameters =  new {
+                            type = "object",
+                            properties = new
+                            {
+                                resource_id = new
+                                {
+                                    type = "integer",
+                                    description = "det är resursens id, hämtat med get_resources"
+                                },
+                                resource_name = new {
+                                    type = "string",
+                                    description = "Resursens exakta namn, hämtat med get_resources"                        
+                                },
+                                date = new
+                                {
+                                    type = "string",
+                                    description = "Datum i format YYYY-MM-DD, t.ex. 2026-10-09 "                                
+                                },
+                                start_time = new
+                                {
+                                    type = "string",
+                                    description = "Starttid i formatet HH:mm till exempel 10:00 "                                        
+                                },
+                                end_time = new
+                                {
+                                    type = "string",
+                                    description = "Sluttid i formatet HH:mm till exempel 11:00 "                                        
+                                }
+
+                            },
+                            required = new string[] {"resource_id", "date","start_time", "end_time", "resource_name"},
+                            additionalProperties = false,
+                        },
+                    strict = true
                     }
                 }
             };
@@ -233,13 +295,72 @@ namespace restAi.Controllers
                             {
                                 toolOutput = "Datum ogiltigt, ska vara i formatet YYYY-MM-DD";
                             }
+                        }else if(name == "create_booking")
+                        {
+                            var dock = item.GetProperty("arguments").GetString()!;
+                            var raws = JsonDocument.Parse(dock);
+                            var roots = raws.RootElement;
+                            var resourceId = roots.GetProperty("resource_id").GetInt32();
+                            var resourceName = roots.GetProperty("resource_name").GetString();
+                            var dateText = roots.GetProperty("date").GetString();
+                            var startTime = roots.GetProperty("start_time").GetString();
+                            var endTime = roots.GetProperty("end_time").GetString();
+                            if(DateOnly.TryParse(dateText, out var date) && TimeOnly.TryParse(startTime, out var start) && TimeOnly.TryParse(endTime, out var end))
+                            {
+                                var resource = await  _resourceRepository.GetById(resourceId);
+                                if(resource == null)
+                                {
+                                    toolOutput = "resursen finns inte";
+                                }
+                                else
+                                {
+                                    if(!string.Equals(resource.Name, resourceName, StringComparison.OrdinalIgnoreCase))
+                                    {
+                                        toolOutput = "Resurs-id:t hör inte till resursen med det namnet. Hämta rätt id med get_resources och försök igen";
+                                    }
+                                    else
+                                    {
+                                        
+                                    
+                                    var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+                                    var currentUserName = User.FindFirstValue(ClaimTypes.Name);
+                                    var booking = new Booking
+                                    {
+                                    UserId = currentUserId!,
+                                    ResourceId = resourceId,
+                                    Date = date,
+                                    StartTime = start,
+                                    EndTime = end
+                                    };
+                                    var result = await _bookingservice.CreateBooking(booking);
+                                    if (result.Succeeded)
+                                    {
+                                        toolOutput = $"Bokning bekräftad: {resource.Name} Datum:  {date} Tid: {start} - {end}";
+                                    }
+                                    
+                                    else
+                                    {
+                                        toolOutput = $"Bokning misslyckad: {result.Error}";
+                                    }
+                                    
+                                }
+                                }
+                            }
+                            else
+                            {
+                                toolOutput = "Bokning misslyckades, datum ska vara YYYY-MM-DD och tider HH:mm";
+                            }
+                            
                         }
                         else
                         {
                             toolOutput = "Okänt verktyg";
                         }
+                        Console.WriteLine($"VERKTYG: {name} | ARGS: {item.GetProperty("arguments").GetString()} | RESULTAT: {toolOutput}");
+
                     inputs.Add(new
                     {
+
                         type = "function_call_output",
                         call_id = callId,
                         output = toolOutput

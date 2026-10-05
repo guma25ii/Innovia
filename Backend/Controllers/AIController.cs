@@ -1,9 +1,12 @@
 using System.Security.Claims;
 using System.Text;
 using System.Text.Json;
+using Backend.Dto;
 using Backend.Models;
+using Backend.Repository;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration.UserSecrets;
 
@@ -16,14 +19,16 @@ namespace restAi.Controllers
     {
         private readonly IHttpClientFactory _httpClientFactory;
         private readonly IWebHostEnvironment _webHostEnvironment;
-
         private readonly BookingService _bookingservice;
+        private readonly ResourceRepository _resourceRepository;
 
-        public AIController(IHttpClientFactory httpClientFactory, IWebHostEnvironment webHostEnvironment, BookingService bookingService)
+        public AIController(IHttpClientFactory httpClientFactory, IWebHostEnvironment webHostEnvironment, BookingService bookingService, ResourceRepository resourceRepository)
         {
             _httpClientFactory = httpClientFactory;
             _webHostEnvironment = webHostEnvironment;
             _bookingservice = bookingService;
+            _resourceRepository = resourceRepository;
+
         }
 
         //Detta är  DTO:er
@@ -49,6 +54,9 @@ namespace restAi.Controllers
             // $""" är en raw string literal med interpolering, så {text} ersätts med filens innehåll
             // AI:n får alltså en enda färdig sträng.
             var systemPrompt = $"""
+
+                Idag är det {DateTime.Now:dddd yyyy-MM-dd}.
+
                 Du är en kärleksfull men överbeskyddande mamma som jobbar som assistent
                 på ett kontor. Du svarar alltid på frågan, men du kan inte låta bli att
                 oroa dig för användaren.
@@ -115,6 +123,44 @@ namespace restAi.Controllers
                             additionalProperties = false,
                         },
                     strict = true
+                    },
+                    new 
+                    {
+                        type = "function",
+                        name = "get_resources",
+                        description = "Hämtar alla bokningsbara resurser(rum, skrivbord, VR-Headset, Ai-Server) med id, namn och typ och att det ska användas när användaren frågar vad som finns eller innan en bokning, för att hitta rätt resurs-id",
+                        parameters =  new {
+                            type = "object",
+                            properties = new {},
+                            required = new string[] {},
+                            additionalProperties = false,
+                        },
+                    strict = true
+                    },
+                        new 
+                    {
+                        type = "function",
+                        name = "check_availability",
+                        description = "Hämtar lediga entimmespass (starttider) för en viss resurs på ett visst datum. Används när användaren frågar om en resurs är ledig, eller innan en bokning",
+                        parameters =  new {
+                            type = "object",
+                            properties = new
+                            {
+                                resource_id = new
+                                {
+                                    type = "integer",
+                                    description = "det är resursens id, hämtat med get_resources"
+                                },
+                                date = new
+                                {
+                                    type = "string",
+                                    description = "Datum i format YYYY-MM-DD, t.ex. 2026-10-09 "                                },
+
+                            },
+                            required = new string[] {"resource_id", "date"},
+                            additionalProperties = false,
+                        },
+                    strict = true
                     }
                 }
             };
@@ -159,6 +205,34 @@ namespace restAi.Controllers
                             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
                             var bookings = await _bookingservice.ListAllBookingsWithDetails(userId!);
                             toolOutput = JsonSerializer.Serialize(bookings);
+                        }
+                        else if(name == "get_resources")
+                        {
+                            var resources = await _resourceRepository.ListResources();
+                            var dtos = resources.Select(r => new ResourceDto
+                            {
+                                Id = r.Id,
+                                Name = r.Name,
+                                Type = r.Type
+                            });
+                            toolOutput = JsonSerializer.Serialize(dtos);
+                        }else if (name == "check_availability")
+                        {
+                            var dock = item.GetProperty("arguments").GetString()!;
+                            var raws = JsonDocument.Parse(dock);
+                            var roots = raws.RootElement;
+                            var resourceId = roots.GetProperty("resource_id").GetInt32();
+                            var dateText = roots.GetProperty("date").GetString();
+
+                            if (DateOnly.TryParse(dateText, out var date))
+                            {
+                               var freeSlots = await _bookingservice.GetFreeSlots(resourceId, date);
+                               toolOutput = JsonSerializer.Serialize(freeSlots);
+                            }
+                            else
+                            {
+                                toolOutput = "Datum ogiltigt, ska vara i formatet YYYY-MM-DD";
+                            }
                         }
                         else
                         {

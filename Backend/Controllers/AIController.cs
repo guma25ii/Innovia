@@ -387,6 +387,12 @@ namespace restAi.Controllers
                         }
                         Console.WriteLine($"VERKTYG: {name} | ARGS: {item.GetProperty("arguments").GetString()} | RESULTAT: {toolOutput}");
 
+
+
+                    // Här lägger vi till verktygets resultat, så att modellen kan läsa det
+                    // i nästa varv och skriva sitt svar utifrån det.
+                    // call_id är samma id som OpenAI gav verktygsanropet. Det talar om
+                    // vilket anrop det här resultatet är svaret på.
                     inputs.Add(new
                     {
 
@@ -394,6 +400,7 @@ namespace restAi.Controllers
                         call_id = callId,
                         output = toolOutput
                     });
+                    // Modellen svarade med text i stället för att be om ett verktyg, spara svaret
                     }else if(type == "message")
                     {
                         reply = 

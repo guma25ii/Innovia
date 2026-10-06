@@ -4,12 +4,10 @@ using System.Text.Json;
 using Backend.Dto;
 using Backend.Models;
 using Backend.Repository;
+using Backend.Services;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Configuration.UserSecrets;
-using Superpower.Model;
+
 
 namespace restAi.Controllers
 {
@@ -22,23 +20,25 @@ namespace restAi.Controllers
         private readonly IWebHostEnvironment _webHostEnvironment;
         private readonly BookingService _bookingservice;
         private readonly ResourceRepository _resourceRepository;
+        private readonly IBookingNotifier _bookingNotifier;
 
-        public AIController(IHttpClientFactory httpClientFactory, IWebHostEnvironment webHostEnvironment, BookingService bookingService, ResourceRepository resourceRepository)
+        public AIController(IHttpClientFactory httpClientFactory, IWebHostEnvironment webHostEnvironment, BookingService bookingService, ResourceRepository resourceRepository, IBookingNotifier bookingNotifier)
         {
             _httpClientFactory = httpClientFactory;
             _webHostEnvironment = webHostEnvironment;
             _bookingservice = bookingService;
             _resourceRepository = resourceRepository;
+            _bookingNotifier = bookingNotifier;
 
         }
 
         //Detta är  DTO:er
-        public record ChatRequest(List<ChatHistoryItem> messages);
-        public record ChatReply(string reply);
-        public record ChatHistoryItem(string sender, string text);
+        public record ChatRequest(List<ChatHistoryItem> messages); // Frontend skickar meddelanden, hela historiken
+        public record ChatReply(string reply); //Svaret från AI som skickas tillbaka
+        public record ChatHistoryItem(string sender, string text); //anger vem som skrev samt texten
 
-        private const int MaxHistory = 20;
-        private const int MaxToolRounds = 5;
+        private const int MaxHistory = 20; //Här har jag satt begränsingarna på längden på samtalet
+        private const int MaxToolRounds = 5; //begränsar hur många gånger i rad man anropar openAi per fråga
 
         [HttpPost]
         public async Task<IActionResult> Chat([FromBody] ChatRequest request)
@@ -49,11 +49,11 @@ namespace restAi.Controllers
             var knowledge = _webHostEnvironment.ContentRootPath;
             // bygger den fullständiga sökvägen till filen
             var path = Path.Combine(knowledge, "AiKnowledge", "OfficeInfo.md");
-            // Läser in hela filens innehåll från disk som en sträng. Sker vid varje anrop.
+            // Läser in hela filens innehåll. Sker vid varje anrop.
             var text = await System.IO.File.ReadAllTextAsync(path);
             // Instruktioner för AI:ns personlighet och regler.
             // $""" är en raw string literal med interpolering, så {text} ersätts med filens innehåll
-            // AI:n får alltså en enda färdig sträng.
+            // AI:n får alltså en enda färdig sträng. {text} läser in kontorsinformationen från OfficeInfo filen
             var systemPrompt = $"""
                 Idag är det {DateTime.Now:dddd yyyy-MM-dd}.
 
@@ -89,7 +89,7 @@ namespace restAi.Controllers
                 Bokningsförslag
                 Resurs: (resursens exakta namn)
                 Datum: (veckodag och datum)
-                Tid: (starttid)–(sluttid)
+                Tid: (starttid)-(sluttid)
                 Svara JA för att boka eller NEJ för att avbryta.
 
                 4. Anropa create_booking bara efter ett tydligt ja på ett bokningsförslag.
@@ -100,7 +100,7 @@ namespace restAi.Controllers
                 Bokning bekräftad
                 Resurs: (resursens exakta namn)
                 Datum: (veckodag och datum)
-                Tid: (starttid)–(sluttid)
+                Tid: (starttid)-(sluttid)
                 5. Om bokningen misslyckas, förklara varför utifrån felmeddelandet.
 
                 Information om kontoret:
@@ -118,7 +118,8 @@ namespace restAi.Controllers
                 
             };
             // Skickar bara de senaste MaxHistory meddelandena till AI:n,
-            // så att äldre delar av samtalet glöms bort
+            // så att äldre delar av samtalet glöms bort. Här blir you rollen user och allt annat assistant
+            // modellen läser minnet som är satt till max 20 meddelanden
             foreach( var message in request.messages.TakeLast(MaxHistory))
             {
                 inputs.Add(new  {role = message.sender == "You" ? "user" : "assistant", content = message.text});
@@ -126,12 +127,13 @@ namespace restAi.Controllers
 
             // Anonymt objekt som bara finns för att serialiseras till det JSON-format OpenAI förväntar sig.
             // Egenskapsnamnen (model, input, role, content) blir exakt fältnamnen i JSON:en.
+            //Input är listan från tidigare steg och allt som läggs till hänger med
             var body = new
             {
                 model = "gpt-4.1",
                 // Listan med meddelanden som modellen får se.
                 input = inputs,
-                tools = new object[]
+                tools = new object[] // Beskriver fyra verktyg som modellen kan be om att få köra. Själva körningen sker i loopen nedan
                 {
                     new 
                     {
@@ -144,7 +146,7 @@ namespace restAi.Controllers
                             required = new string[] {},
                             additionalProperties = false,
                         },
-                    strict = true
+                    strict = true // strict tvingar modellen att följa schemat och beskrivningarna styr när verktygen används
                     },
                     new 
                     {
@@ -163,7 +165,7 @@ namespace restAi.Controllers
                     {
                         type = "function",
                         name = "check_availability",
-                        description = "Hämtar lediga entimmespass (starttider) för en viss resurs på ett visst datum. Används när användaren frågar om en resurs är ledig, eller innan en bokning",
+                        description = "Hämtar lediga tider för en viss resurs på ett visst datum. Varje tid i listan är starttiden för en ledig timme. Flera tider i rad betyder att hela den perioden är ledig och kan bokas som en enda sammanhängande bokning",
                         parameters =  new {
                             type = "object",
                             properties = new
@@ -188,7 +190,7 @@ namespace restAi.Controllers
                     {
                         type = "function",
                         name = "create_booking",
-                        description = "Skapa en bokning åt den inloggade användaren, får endast användas efter att användaren tydligt har bekräftat bokningen med ett ja",
+                        description = "Skapar en bokning åt den inloggade användaren. En bokning kan sträcka sig över flera timmar. En sammanhängande period, t.ex. 15:00–18:00, ska alltid bokas med ett enda anrop, aldrig uppdelad i flera. Får endast användas efter att användaren tydligt har bekräftat bokningsförslaget med ett ja",
                         parameters =  new {
                             type = "object",
                             properties = new
@@ -231,9 +233,10 @@ namespace restAi.Controllers
             string? reply = null;
             for(int i = 0; i < MaxToolRounds; i++)
             {
+                // Här serialiseras body igen så att dem nya inputraderna kommer med och skickar till openai
                 var content = new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json");
                 
-                // skickar Post anropet och inväntar svaret, responses läggs ihop med klientens BaseAddress.
+                // skickar Post anropet och inväntar svaret, responses läggs ihop med klientens BaseAddress. Http, därav statuscode
                 var response = await http.PostAsync("responses", content);
                 // Svarets body som läses som en sträng, denna skrivs ut till konsolen
                 var raw = await response.Content.ReadAsStringAsync();
@@ -248,10 +251,10 @@ namespace restAi.Controllers
                 var doc = JsonDocument.Parse(raw);
                 //Root element är det yttersa objektet i json svaret
                 var root = doc.RootElement;
-                // Navigerar i svarets JSON: output → första meddelandet → content → första textdelen → text.
-                // GetString() hämtar värdet som string, och ?? ger "inget svar" som fallback om värdet är null.
                 var outputs = root.GetProperty("output").EnumerateArray();
                 var hadToolCall = false;
+
+                // Går igenom varje element i svaret. Det är antingen ett textsvar (message) eller ett verktygsanrop
                 foreach(JsonElement item in outputs)
                 {
                     var type = item.GetProperty("type").GetString(); 
@@ -260,16 +263,18 @@ namespace restAi.Controllers
                         hadToolCall = true;
                         inputs.Add(item.Clone());
                         var name = item.GetProperty("name").GetString();
+                        //call id kopplar ihop verktygen med rätt verktygsanrop
                         var callId = item.GetProperty("call_id").GetString();
                         string toolOutput;
                         if(name == "get_my_bookings")
-                        {
+                        {   // Hämtar användarId från token och bokningarna serialiserar till json
                             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
                             var bookings = await _bookingservice.ListAllBookingsWithDetails(userId!);
                             toolOutput = JsonSerializer.Serialize(bookings);
                         }
                         else if(name == "get_resources")
                         {
+                            // alla resurser hämtas och görs om till dto
                             var resources = await _resourceRepository.ListResources();
                             var dtos = resources.Select(r => new ResourceDto
                             {
@@ -279,12 +284,13 @@ namespace restAi.Controllers
                             });
                             toolOutput = JsonSerializer.Serialize(dtos);
                         }else if (name == "check_availability")
-                        {
-                            var dock = item.GetProperty("arguments").GetString()!;
-                            var raws = JsonDocument.Parse(dock);
-                            var roots = raws.RootElement;
-                            var resourceId = roots.GetProperty("resource_id").GetInt32();
-                            var dateText = roots.GetProperty("date").GetString();
+                        {   // argumenten kommer in som json sträng och parsas och resourceid och dateText läses ut, datumet valideras med try Parse
+                            // getfreeslots returnerar lediga timmar
+                            var argumentsJson = item.GetProperty("arguments").GetString()!;
+                            var argsDoc = JsonDocument.Parse(argumentsJson);
+                            var args = argsDoc.RootElement;
+                            var resourceId = args.GetProperty("resource_id").GetInt32();
+                            var dateText = args.GetProperty("date").GetString();
 
                             if (DateOnly.TryParse(dateText, out var date))
                             {
@@ -297,14 +303,17 @@ namespace restAi.Controllers
                             }
                         }else if(name == "create_booking")
                         {
-                            var dock = item.GetProperty("arguments").GetString()!;
-                            var raws = JsonDocument.Parse(dock);
-                            var roots = raws.RootElement;
-                            var resourceId = roots.GetProperty("resource_id").GetInt32();
-                            var resourceName = roots.GetProperty("resource_name").GetString();
-                            var dateText = roots.GetProperty("date").GetString();
-                            var startTime = roots.GetProperty("start_time").GetString();
-                            var endTime = roots.GetProperty("end_time").GetString();
+                            var argumentsJson = item.GetProperty("arguments").GetString()!;
+                            var argsDoc = JsonDocument.Parse(argumentsJson);
+                            var args = argsDoc.RootElement;
+                            var resourceId = args.GetProperty("resource_id").GetInt32();
+                            var resourceName = args.GetProperty("resource_name").GetString();
+                            var dateText = args.GetProperty("date").GetString();
+                            var startTime = args.GetProperty("start_time").GetString();
+                            var endTime = args.GetProperty("end_time").GetString();
+                            // Flera kontroller här, kollar datum och tider, finns resursen. med equals kollar vi så namn och id hör ihop och 
+                            // CreateBooking i servicen kontrollerar hela timmar, att tiden inte passerat och att det inte blir dubbelbokning
+                            // Går det igenom så skapas en ny bokning och bookingdto skickas via signal R som uppdaterar i realtid
                             if(DateOnly.TryParse(dateText, out var date) && TimeOnly.TryParse(startTime, out var start) && TimeOnly.TryParse(endTime, out var end))
                             {
                                 var resource = await  _resourceRepository.GetById(resourceId);
@@ -336,6 +345,26 @@ namespace restAi.Controllers
                                     if (result.Succeeded)
                                     {
                                         toolOutput = $"Bokning bekräftad: {resource.Name} Datum:  {date} Tid: {start} - {end}";
+
+                                    var bookingDto = new BookingDto
+                                    {
+                                    Id = booking.Id,
+                                    UserId = booking.UserId,
+                                    UserName = currentUserName ?? "",
+                                    ResourceId = booking.ResourceId,
+                                    ResourceName = resource.Name,
+                                    Date = booking.Date,
+                                    StartTime = booking.StartTime,
+                                    EndTime = booking.EndTime
+                                    };
+                                           try
+                                    {
+                                        await _bookingNotifier.BookingCreated(bookingDto);
+                                    }
+                                    catch
+                                    {
+                                        Console.WriteLine("Notification failed for AI-created booking");
+                                    }
                                     }
                                     
                                     else
@@ -372,11 +401,12 @@ namespace restAi.Controllers
                         .GetProperty("text")
                         .GetString() ?? "inget svar";
                     }
-                }
+                } 
+                // Här avbryts loopen om inget verktygsanrop fanns
                 if(!hadToolCall){
                     break;
                 }
-            }
+            } // Om alla 5 varv gick åt till verktygsanrop och modellen aldrig svarade med text, blir svaret "inget svar"
             return Ok(new ChatReply(reply?? "inget svar"));
         }
     }

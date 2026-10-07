@@ -7,12 +7,26 @@ using Backend.Data;
 using Backend.Hubs;
 using Backend.Services;
 using Microsoft.EntityFrameworkCore;
+using System.Net.Http.Headers;
+using DotNetEnv;
 
 var builder = WebApplication.CreateBuilder(args);
+DotNetEnv.Env.Load();
+
 
 // Add services to the container.
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
+
+
+builder.Services.AddHttpClient("openAi", client =>
+{
+    client.BaseAddress = new Uri("https://api.openai.com/v1/responses");
+    var apiKey = Environment.GetEnvironmentVariable("OPENAI_API_KEY");
+
+    client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
+    client.DefaultRequestHeaders.Accept.ParseAdd("application/json");
+});
 
 builder.Services.AddSwaggerGen(c =>
 {

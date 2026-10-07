@@ -1,7 +1,8 @@
 import axios from "axios";
-import type { BookingDto } from "../dto/BookingDto";
+import type { BookingDto, ChatReply } from "../dto/BookingDto";
 import type { CreateBookingDto } from "../dto/CreateBookingDto";
 import type { WeeklyTimeDto } from "../dto/WeeklyTimeDto";
+import type { Answer, Role } from "../../components/AIComponent";
 
 export async function apiGetAllBookings(): Promise<BookingDto[]> {
     const token = localStorage.getItem("token");
@@ -55,6 +56,16 @@ export async function apiGetWeeklyTimes(date: string): Promise<WeeklyTimeDto[]> 
 
     const response = await axios.get<WeeklyTimeDto[]>(`/api/booking/weekly-times?date=${date}`, {
         headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    });
+
+    return response.data;
+}
+export async function apiChat(messages: Answer[]):Promise<ChatReply> {
+    const token = localStorage.getItem("token");
+
+    const response = await axios.post<ChatReply>("/api/ai", 
+        { messages }, 
+        { headers: token ? { Authorization: `Bearer ${token}` } : undefined,
     });
 
     return response.data;

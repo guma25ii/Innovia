@@ -45,3 +45,13 @@
   flex-direction: column;
   gap: 24px;
 }
+.aiContent{
+  flex-shrink: 0;
+  background-color: white;
+  border-radius: 12px;
+  border: 1px solid rgb(229, 231, 235);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}

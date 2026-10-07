@@ -11,6 +11,7 @@ import { apiGetMyBookings, apiDeleteBooking } from "../ts/apiCalls/Booking"
 import { apiGetResourceAvailability } from "../ts/apiCalls/Resource"
 import type { BookingDto } from "../ts/dto/BookingDto"
 import type { ResourceAvailabilityDto } from "../ts/dto/ResourceAvailabilityDto"
+import AIComponent from '../components/AIComponent';
 
 const RESOURCE_TYPE_INFO: Record <string, { title: string; image: string }> = {
     Desk: { title: "Dedicated Hot Desks", image: hotDesksImg },
@@ -91,6 +92,9 @@ export default function DashboardPage() {
                 onCancel={handleCancel}
                 />
             ))}
+            </div>
+            <div className='aiContent'>
+                <AIComponent/>
             </div>
             </div>
         </div>

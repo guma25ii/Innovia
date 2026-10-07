@@ -8,6 +8,31 @@ public class BookingService(BookingRepository repo)
   {
     return await _repo.GetWeeklyTimes(date);
   }
+    int OpenHour = 7;
+    int ClosingHour = 18;
+  public async Task<List<TimeOnly>>GetFreeSlots(int resourceId, DateOnly date)
+  {
+
+    List<TimeOnly> freeslots = new List<TimeOnly>();
+    for(int hour = OpenHour; hour < ClosingHour; hour++)
+    {
+      var startTime = new TimeOnly(hour, 0);
+      var endTime = startTime.AddHours(1);
+    if (date < DateOnly.FromDateTime(DateTime.UtcNow) ||
+        (date == DateOnly.FromDateTime(DateTime.UtcNow) &&
+        startTime < TimeOnly.FromDateTime(DateTime.UtcNow)))
+
+      {
+        continue;
+      }
+      var hasConflict = await _repo.HasConflictingBooking(resourceId, date, startTime, endTime);
+      if (!hasConflict)
+      {
+        freeslots.Add(startTime);
+      }
+    }; 
+    return freeslots;
+  }
 
   public async Task<BookingResult> CreateBooking(Booking bookingToCreate)
   {

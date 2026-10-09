@@ -43,17 +43,14 @@ namespace restAi.Controllers
         [HttpPost]
         public async Task<IActionResult> Chat([FromBody] ChatRequest request)
         {
-            // Hämtar klienten fråm program.cs
+
             var http = _httpClientFactory.CreateClient("openAi");
-            // Sökvägen till projektets root mapp
+
+            //Projektets rootmapp
             var knowledge = _webHostEnvironment.ContentRootPath;
-            // bygger den fullständiga sökvägen till filen
+            //sökvägen
             var path = Path.Combine(knowledge, "AiKnowledge", "OfficeInfo.md");
-            // Läser in hela filens innehåll. Sker vid varje anrop.
             var text = await System.IO.File.ReadAllTextAsync(path);
-            // Instruktioner för AI:ns personlighet och regler.
-            // $""" är en raw string literal med interpolering, så {text} ersätts med filens innehåll
-            // AI:n får alltså en enda färdig sträng. {text} läser in kontorsinformationen från OfficeInfo filen
             var systemPrompt = $"""
                 Idag är det {DateTime.Now:dddd yyyy-MM-dd}.
 
@@ -178,15 +175,17 @@ namespace restAi.Controllers
                                 date = new
                                 {
                                     type = "string",
-                                    description = "Datum i format YYYY-MM-DD, t.ex. 2026-10-09 "                                },
+                                    description = "Datum i format YYYY-MM-DD, t.ex. 2026-10-09 "                                
+                                    },
 
-                            },
+                            }, 
+                            // required, additionalProperties och strict gör tillsammans att dessa fält alltid garanterat finns med och inga andra fällt får följa med
                             required = new string[] {"resource_id", "date"},
-                            additionalProperties = false,
+                            additionalProperties = false, // modellen får inte hitta på något eget fält
                         },
-                    strict = true
+                    strict = true // gör att det blir en garanti att fälten måste vara med
                     },
-                                            new 
+                    new 
                     {
                         type = "function",
                         name = "create_booking",
@@ -233,28 +232,20 @@ namespace restAi.Controllers
             string? reply = null;
             for(int i = 0; i < MaxToolRounds; i++)
             {
-                // Här serialiseras body igen så att dem nya inputraderna kommer med och skickar till openai
                 var content = new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json");
-                
-                // skickar Post anropet och inväntar svaret, responses läggs ihop med klientens BaseAddress. Http, därav statuscode
+                //responses är open ais endpoint och dit skickas content som läggs i variabelns och därigenom kollas sedan statuskoden
                 var response = await http.PostAsync("responses", content);
-                // Svarets body som läses som en sträng, denna skrivs ut till konsolen
                 var raw = await response.Content.ReadAsStringAsync();
                 System.Console.WriteLine("raw" + raw);
-                // Kontrollerar statuskoden innan vi parsar
                 if (!response.IsSuccessStatusCode)
                 {
                     System.Console.WriteLine("något fel med openAi api förfrågan");
                     return BadRequest("Något gick fel, försök igen senare");
                 }
-                //gör om strängen till en trädstruktur som går att navigera i
                 var doc = JsonDocument.Parse(raw);
-                //Root element är det yttersa objektet i json svaret
                 var root = doc.RootElement;
                 var outputs = root.GetProperty("output").EnumerateArray();
                 var hadToolCall = false;
-
-                // Går igenom varje element i svaret. Det är antingen ett textsvar (message) eller ett verktygsanrop
                 foreach(JsonElement item in outputs)
                 {
                     var type = item.GetProperty("type").GetString(); 
@@ -311,11 +302,9 @@ namespace restAi.Controllers
                             var dateText = args.GetProperty("date").GetString();
                             var startTime = args.GetProperty("start_time").GetString();
                             var endTime = args.GetProperty("end_time").GetString();
-                            // Flera kontroller här, kollar datum och tider, finns resursen. med equals kollar vi så namn och id hör ihop och 
-                            // CreateBooking i servicen kontrollerar hela timmar, att tiden inte passerat och att det inte blir dubbelbokning
-                            // Går det igenom så skapas en ny bokning och bookingdto skickas via signal R som uppdaterar i realtid
                             if(DateOnly.TryParse(dateText, out var date) && TimeOnly.TryParse(startTime, out var start) && TimeOnly.TryParse(endTime, out var end))
                             {
+                                // getbyId returnerar null om det är fel id
                                 var resource = await  _resourceRepository.GetById(resourceId);
                                 if(resource == null)
                                 {
@@ -325,12 +314,11 @@ namespace restAi.Controllers
                                 {
                                     if(!string.Equals(resource.Name, resourceName, StringComparison.OrdinalIgnoreCase))
                                     {
+                                        //jämför namnet i databasen för det id:t med namnet AI:n skickade" gör det tydligt för den som inte ser koden
                                         toolOutput = "Resurs-id:t hör inte till resursen med det namnet. Hämta rätt id med get_resources och försök igen";
                                     }
                                     else
                                     {
-                                        
-                                    
                                     var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
                                     var currentUserName = User.FindFirstValue(ClaimTypes.Name);
                                     var booking = new Booking
@@ -366,12 +354,10 @@ namespace restAi.Controllers
                                         Console.WriteLine("Notification failed for AI-created booking");
                                     }
                                     }
-                                    
                                     else
                                     {
                                         toolOutput = $"Bokning misslyckad: {result.Error}";
-                                    }
-                                    
+                                    } 
                                 }
                                 }
                             }
@@ -395,25 +381,24 @@ namespace restAi.Controllers
                     // vilket anrop det här resultatet är svaret på.
                     inputs.Add(new
                     {
-
                         type = "function_call_output",
                         call_id = callId,
                         output = toolOutput
                     });
-                    // Modellen svarade med text i stället för att be om ett verktyg, spara svaret
-                    }else if(type == "message")
+                    }
+                    // När ain inte behöver fler verktygsanrop svarar den med text istället och det blir då ett item med type message
+                    else if(type == "message")
                     {
                         reply = 
                         item.GetProperty("content")[0]
                         .GetProperty("text")
                         .GetString() ?? "inget svar";
                     }
-                } 
-                // Här avbryts loopen om inget verktygsanrop fanns
+                } // Ber inte ai om något verktyg avbryts loopen
                 if(!hadToolCall){
                     break;
                 }
-            } // Om alla 5 varv gick åt till verktygsanrop och modellen aldrig svarade med text, blir svaret "inget svar"
+            } 
             return Ok(new ChatReply(reply?? "inget svar"));
         }
     }

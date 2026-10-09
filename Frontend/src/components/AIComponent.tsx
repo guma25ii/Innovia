@@ -18,20 +18,10 @@ function AIComponent() {
   const [messages, setMessages] = useState<Answer[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const ref = useRef<HTMLLIElement>(null);
-
-
-
-
-  //När ett nytt meddelande skrivs så hoppar scroller ner till början på det nya meddelandet med UseRef
-  //Här är beroendet satt på messages då det uppdateras via You eller Marvin
     useEffect(()=> {
       ref.current?.scrollIntoView({behavior: 'smooth'});
-      
 
   },[messages])
-
-
-
   async function handleSubmit (e:React.FormEvent<HTMLFormElement>){
     e.preventDefault();
 
@@ -40,7 +30,6 @@ function AIComponent() {
         sender: "You",
         text: userInput
       }
-    //messages är den gamla listan och theMessage är objectet som läggs till i listan
     const newMessages = [...messages, myMessage]
     setMessages(newMessages)
     setUserInput("");

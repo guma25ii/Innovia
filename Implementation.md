@@ -49,10 +49,54 @@ Lösningen består av två repon:
 
 ### 7. Arkitektur för integrationen (InnoviaGruppProjekt)
 Frontend pratar bara med vår egen backend (Backend-for-Frontend). Backend anropar i sin tur IoT-tjänsterna:
-- **Enhetslistan:** Frontend → vår backend (`/api/devices`) → DeviceRegistry
+- **Enhetslistan:** Frontend → vår backend (`/api/Device`) → DeviceRegistry
 - **Realtid:** Realtime.Hub → vår backend (SignalR-klient) → frontend (vår SignalR-hub)
 
 **Varför:** IoT-tjänsterna saknar autentisering. Genom att gå via vår backend skyddas de av vår JWT-inloggning och behöver inte exponeras mot webbläsaren. IoT-adresserna finns dessutom på ett enda ställe (backendens konfiguration).
+
+
+### 8. Lista enheterna i plattformen (InnoviaGruppProjekt)
+Enheterna hämtas från DeviceRegistry via vår backend och visas på en egen sida i portalen som bara administratörer har åtkomst till.
+
+#### Backend
+**Konfiguration** – `Backend/appsettings.json`
+- Ny sektion `IoT` med `DeviceRegistryUrl` (`http://localhost:5101`) och `TenantSlug` (`innovia`). Adressen och tenanten hårdkodas alltså inte i koden, och det finns ett enda ställe att ändra om IoT-tjänsten flyttas.
+
+**HttpClient** – `Backend/Program.cs`
+- En namngiven HttpClient (`"IoT"`) registreras med `AddHttpClient`, med `BaseAddress` från `IoT:DeviceRegistryUrl`. Saknas värdet kastas ett tydligt `InvalidOperationException`.
+- `DeviceService` registreras med `AddScoped`, på samma sätt som övriga services.
+
+**DTO:er** – `Backend/Dto/DeviceDto.cs`, `Backend/Dto/TenantDto.cs`
+- Egna klasser som speglar JSON-svaren från DeviceRegistry. Vår backend är inte beroende av IoT-projektets klasser, eftersom de är två separata system.
+- `Id` och `TenantId` är `Guid`, och `RoomId` är `Guid?` eftersom en enhet inte behöver vara kopplad till ett rum.
+
+**Service** – `Backend/Services/DeviceService.cs`
+- Den enda klassen i vår backend som pratar med DeviceRegistry. Den tar emot `IHttpClientFactory` och `IConfiguration` via dependency injection.
+- `GetDeviceServiceAsync()` gör två anrop:
+  1. `GET /api/tenants/by-slug/{slug}` – slår upp tenantens id utifrån slugen i konfigurationen.
+  2. `GET /api/tenants/{tenantId}/devices` – hämtar alla enheter för tenanten.
+- Uppdelningen följer projektets befintliga struktur (Controller → Service), så att logiken kan återanvändas, till exempel för realtidsdelen.
+
+**Controller** – `Backend/Controllers/DeviceController.cs`
+- `GET /api/Device` returnerar enhetslistan.
+- Skyddad med `[Authorize(Roles = "Admin")]`. En vanlig användare får `403 Forbidden`, och en utloggad användare får `401 Unauthorized`. Skyddet i backend behövs eftersom ett dolt menyval i frontend inte hindrar någon från att anropa API:et direkt.
+
+#### Frontend
+**Typ** – `Frontend/src/ts/dto/DeviceDto.ts`
+- TypeScript-typ som matchar backendens svar. GUID:ar är `string` i TypeScript, och `roomId` är `string | null`.
+
+**API-anrop** – `Frontend/src/ts/apiCalls/Resource.tsx`
+- `getDevices()` anropar `/api/device` med axios och skickar med JWT-token, enligt samma mönster som övriga API-anrop. Vite-proxyn vidarebefordrar anropet till backend.
+
+**Sida** – `Frontend/src/views/DevicesPage.tsx`
+- Hämtar enheterna i en `useEffect` med tom beroendelista (`[]`), så att listan bara hämtas en gång när sidan laddas. Vilka enheter som finns ändras sällan; mätvärdena kommer istället i realtid via SignalR.
+- Visar serial, modell och status för varje enhet.
+
+**Routing och meny** – `Frontend/src/App.tsx`, `Frontend/src/components/Sidebar.tsx`
+- Ny route `/devices`, skyddad med `ProtectedRoute requiredRole='Admin'`.
+- Menyvalet "Devices" visas bara när den inloggade användaren har rollen Admin.
+
+**Verifiering:** Testade `GET /api/Device` i Swagger med en admin-token och fick alla 10 enheter. Inloggad som admin i portalen visas `dev-101` till `dev-110` under "Devices".
 
 ---
 

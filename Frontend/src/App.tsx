@@ -9,33 +9,38 @@ import './App.css'
 import { AuthProvider } from './ts/types/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import { apiRegister } from './ts/apiCalls/User';
+import DevicesPage from './views/DevicesPage';
 
 
 function App() {
   return (
     <AuthProvider>
-    <>
-      <BrowserRouter>
-        <Routes>
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/register" element={<RegisteringPage registerApiCall={apiRegister}/>} />
-          
-          <Route path="/" element={ 
-            <ProtectedRoute>
-            <MainLayout /> 
-            </ProtectedRoute>}>
+      <>
+        <BrowserRouter>
+          <Routes>
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/register" element={<RegisteringPage registerApiCall={apiRegister} />} />
 
-            <Route path="admin" element={ <ProtectedRoute requiredRole='Admin'>
-              <AdminPage/> 
-              </ProtectedRoute>} 
+            <Route path="/" element={
+              <ProtectedRoute>
+                <MainLayout />
+              </ProtectedRoute>}>
+
+              <Route path="admin" element={<ProtectedRoute requiredRole='Admin'>
+                <AdminPage />
+              </ProtectedRoute>}
               />
-              
-            <Route index element={<DashboardPage />} />
-            <Route path="calendar" element={<CalendarPage />} />
-          </Route>
-        </Routes>
-      </BrowserRouter>
-    </>
+              <Route path="devices" element={<ProtectedRoute requiredRole='Admin'>
+                <DevicesPage />
+              </ProtectedRoute>}
+              />
+
+              <Route index element={<DashboardPage />} />
+              <Route path="calendar" element={<CalendarPage />} />
+            </Route>
+          </Routes>
+        </BrowserRouter>
+      </>
     </AuthProvider>
   )
 }

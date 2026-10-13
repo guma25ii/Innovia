@@ -10,13 +10,13 @@ interface SideBarProps {
 
 
 
-export default function SideBar({userName}: SideBarProps) {
+export default function SideBar({ userName }: SideBarProps) {
     const navigate = useNavigate()
-    const {userRole, setUserRole, setUserName: setAuthUserName,setUserId} = useAuth();
+    const { userRole, setUserRole, setUserName: setAuthUserName, setUserId } = useAuth();
     const location = useLocation();
 
 
-    const handleLogout =()=> {
+    const handleLogout = () => {
         localStorage.removeItem("token");
         setUserRole(null);
         setUserId("")
@@ -24,7 +24,7 @@ export default function SideBar({userName}: SideBarProps) {
         navigate("/login");
     }
 
-  return (
+    return (
         <div className="sidebar">
             <img src={logo} alt="Innovia Hub" className='sidebarLogo' />
             <nav >
@@ -38,19 +38,23 @@ export default function SideBar({userName}: SideBarProps) {
                     </li>
 
                     {userRole === "Admin" && (
-                                            <li>
-                        <Link to="/admin" className={location.pathname === "/admin" ? "sidebarLink sidebarLinkActive" : "sidebarLink"}>Bookings</Link>
-                    </li>
+                        <li>
+                            <Link to="/admin" className={location.pathname === "/admin" ? "sidebarLink sidebarLinkActive" : "sidebarLink"}>Bookings</Link>
+                        </li>
                     )}
-                        
+                    {userRole === "Admin" && (
+                        <li>
+                            <Link to="/devices" className={location.pathname === "/devices" ? "sidebarLink sidebarLinkActive" : "sidebarLink"}>Devices</Link>
+                        </li>
+                    )}
                 </ul>
             </nav>
             <div className='logoutContainer'>
-            <button className='logoutBtn' onClick={handleLogout}>Logout</button>
+                <button className='logoutBtn' onClick={handleLogout}>Logout</button>
             </div>
             <div className='sidebarUser'>
                 <h3>{userName}</h3>
             </div>
         </div>
-  )
+    )
 }

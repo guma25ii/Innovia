@@ -14,7 +14,7 @@ public class DeviceController(DeviceService deviceService) : ControllerBase
     private readonly DeviceService _deviceService = deviceService;
 
 
-
+    [Authorize (Roles = "Admin")]   
     [HttpGet]
     public async Task<IActionResult> GetDeviceService()
     {

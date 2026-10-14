@@ -72,6 +72,7 @@ builder.Services.AddScoped<BookingRepository>();
 builder.Services.AddScoped<BookingService>();
 builder.Services.AddScoped<ResourceRepository>();
 builder.Services.AddScoped<DeviceService>();
+builder.Services.AddHostedService<RealtimeListener>();
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException("The DefaultConnection connection string is missing");
@@ -138,5 +139,6 @@ app.UseAuthorization();
 
 app.MapControllers();
 app.MapHub<BookingHub>("/hubs/bookings");
+app.MapHub<TelemetryHub>("/hubs/telemetry");
 
 app.Run();

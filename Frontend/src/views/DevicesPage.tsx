@@ -36,7 +36,7 @@ export default function DevicesPage() {
 
     return (
         <div className="devicesContent">
-            <h2>Sensorer</h2>
+            <h2>Sensors</h2>
             <div className="sensorContent">
                 {devices.map((device) => (
                     <SensorCard

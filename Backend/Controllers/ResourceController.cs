@@ -26,7 +26,8 @@ public class ResourceController(ResourceRepository repo) : ControllerBase
         {
             Id = r.Id,
             Name = r.Name,
-            Type = r.Type
+            Type = r.Type,
+            SensorSerial = r.SensorSerial
         });
 
         return Ok(dtos);

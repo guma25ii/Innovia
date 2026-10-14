@@ -15,6 +15,7 @@ public class Resource
   public int Id { get; set; }
   public ResourceType Type { get; set; }
   public string Name { get; set; } = string.Empty;
+  public string? SensorSerial {get; set;}
 
 }
 

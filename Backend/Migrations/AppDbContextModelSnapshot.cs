@@ -65,6 +65,9 @@ namespace Backend.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("SensorSerial")
+                        .HasColumnType("text");
+
                     b.Property<int>("Type")
                         .HasColumnType("integer");
 
@@ -127,6 +130,23 @@ namespace Backend.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Users");
+                });
+
+            modelBuilder.Entity("Backend.Models.WeeklyTimeDto", b =>
+                {
+                    b.Property<DateOnly>("AvailableDate")
+                        .HasColumnType("date")
+                        .HasColumnName("available_date");
+
+                    b.Property<TimeOnly>("AvailableTime")
+                        .HasColumnType("time without time zone")
+                        .HasColumnName("available_time");
+
+                    b.Property<int>("DayNumber")
+                        .HasColumnType("integer")
+                        .HasColumnName("day_number");
+
+                    b.ToTable("WeeklyTimeDto");
                 });
 
             modelBuilder.Entity("Backend.Models.Booking", b =>

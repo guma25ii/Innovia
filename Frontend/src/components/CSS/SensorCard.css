@@ -1,0 +1,75 @@
+.sensorCard{
+    background-color: white;
+    display: flex;
+    flex-direction: column;
+    border-radius: 20px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    padding: 20px;
+    gap: 16px;
+}
+
+.sensorCardTitle{
+    margin: 0;
+    color: rgb(107, 106, 106);
+    font-size: large;
+    font-weight: 400;
+}
+
+.sensorCardStats{
+    display: flex;
+    gap: 24px;
+}
+
+.sensorStat{
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.sensorStatLabel{
+    margin: 0;
+    font-size: 12px;
+    color: grey;
+}
+
+.sensorStatValue{
+    margin: 0;
+    color: black;
+    font-size: xx-large;
+    font-weight: bold;
+}
+
+.sensorStatUnit{
+    margin-left: 4px;
+    font-size: small;
+    font-weight: 400;
+    color: grey;
+}
+
+.sensorCardFooter{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.sensorCardSerial{
+    margin: 0;
+    color: grey;
+    font-size: small;
+}
+
+.sensorStatus{
+    padding: 4px 10px;
+    border-radius: 9999px;
+    font-size: small;
+}
+
+.sensorStatusActive{
+    background-color: #dcfce7;
+    color: #16a34a;
+}
+
+.sensorStatusInactive{
+    background-color: #fee2e2;
+    color: #dc2626;
+}

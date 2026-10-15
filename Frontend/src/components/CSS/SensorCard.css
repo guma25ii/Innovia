@@ -73,3 +73,52 @@
     background-color: #fee2e2;
     color: #dc2626;
 }
+
+/* Larm */
+.sensorCardAlert{
+    box-shadow: 0 0 0 2px #fca5a5, 0 4px 12px rgba(220,38,38,0.15);
+    animation: sensorAlertPulse 2s ease-in-out infinite;
+}
+
+.sensorAlertBanner{
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background-color: #fee2e2;
+    color: #b91c1c;
+    border-radius: 12px;
+    padding: 8px 12px;
+    font-size: small;
+    font-weight: 600;
+}
+
+.sensorAlertIcon{
+    font-size: medium;
+}
+
+.sensorAlertTime{
+    margin-left: auto;
+    font-weight: 400;
+    color: #dc2626;
+}
+
+@keyframes sensorAlertPulse{
+    0%, 100% { box-shadow: 0 0 0 2px #fca5a5, 0 4px 12px rgba(220,38,38,0.15); }
+    50%      { box-shadow: 0 0 0 4px #fecaca, 0 4px 16px rgba(220,38,38,0.25); }
+}
+
+.sensorAlertDismiss{
+    border: none;
+    background-color: #dc2626;
+    color: white;
+    border-radius: 9999px;
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s;
+}
+
+.sensorAlertDismiss:hover{
+    background-color: #b91c1c;
+}

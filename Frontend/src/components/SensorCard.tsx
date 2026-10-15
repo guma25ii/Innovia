@@ -1,17 +1,37 @@
 import './CSS/SensorCard.css';
+import type { AlertDto } from '../ts/dto/Alertdto';
 
 interface SensorCardProps {
     title: string,
     serial: string,
     temperature?: number,
     co2?: number,
-    status: string
+    status: string,
+    alert?: AlertDto,
+    onDismiss?: () => void
 }
 
-export default function SensorCard({ title, serial, temperature, co2, status }: SensorCardProps) {
+export default function SensorCard({ title, serial, temperature, co2, status, alert, onDismiss }: SensorCardProps) {
     return (
-        <div className='sensorCard'>
+        <div className={alert ? 'sensorCard sensorCardAlert' : 'sensorCard'}>
             <p className='sensorCardTitle'>{title}</p>
+
+            {alert && (
+                <div className='sensorAlertBanner'>
+                    <span className='sensorAlertIcon'>⚠</span>
+                    <span>
+                        Larm: {alert.type === 'temperature' ? 'Temperatur' : alert.type} {alert.value.toFixed(1)} {alert.operator} {alert.threshold}
+                    </span>
+                    <span className='sensorAlertTime'>
+                        {new Date(alert.time).toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' })}
+                    </span>
+                    {onDismiss && (
+                        <button className='sensorAlertDismiss' onClick={onDismiss} title='Kvittera larm'>
+                            Kvittera
+                        </button>
+                    )}
+                </div>
+            )}
 
             <div className='sensorCardStats'>
                 <div className='sensorStat'>

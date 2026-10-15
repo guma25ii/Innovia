@@ -34,6 +34,11 @@ public class RealtimeListener : BackgroundService
             _logger.LogInformation("Mätvärde från {DeviceId}: {Type} = {Value}", m.DeviceId, m.Type, m.Value);
             await _hubContext.Clients.All.SendAsync("measurementReceived", m);
         });
+        connection.On<AlertDto>("alertRaised", async m =>
+        {
+            _logger.LogInformation("Alarm {DeviceId}: {Type} = {Value}", m.DeviceId, m.Type, m.Value);
+            await _hubContext.Clients.All.SendAsync("alertRaised", m);
+        });
         try
         {
             await connection.StartAsync();
@@ -45,5 +50,6 @@ public class RealtimeListener : BackgroundService
         {
             _logger.LogWarning(ex, "Failed to connect to Realtime Hub at {realTime}.", realTime);
         }
+
     }
 }

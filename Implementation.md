@@ -207,9 +207,120 @@ Varje sensor är kopplad till en resurs i plattformen, så att Devices-sidan vis
 
 ---
 
+## VG-krav
+
+### 11. Rules.Engine – regler och larm (innovia-iot)
+Rules.Engine utvärderar regler mot de senaste mätvärdena, och när en regel slår till skickas ett larm i realtid till plattformen. Exempel: *"larma om temperaturen i AI-servern (`dev-105`) är över 22 °C"*.
+
+**Dataflöde:**
+```
+Rules.Engine (5105) ── läser senaste mätvärdet ──► Ingest-databasen
+      │  regel slår till
+      ├── GET /api/tenants/{tenantId} ──► DeviceRegistry (tenant-GUID → slug)
+      ├── sparar AlertRow ──► innovia_rules-databasen
+      └── InvokeAsync("PublishAlert") ──► Realtime.Hub (5103)
+                                              │  "alertRaised" (grupp tenant:innovia)
+                                              ▼
+                            vår backend: RealtimeListener → TelemetryHub → DevicesPage
+```
+
+#### Konfiguration och uppstart
+**Fil:** `src/Rules.Engine/appsettings.json` (ny)
+- `ConnectionStrings:RulesDb` (egen databas `innovia_rules` för regler och larm) och `ConnectionStrings:IngestDb` (läsåtkomst till Ingest-databasens mätvärden).
+- `Realtime:HubUrl` och `DeviceRegistry:BaseUrl`.
+- Kestrel lyssnar på `http://localhost:5105`.
+
+**Fil:** `src/Rules.Engine/Program.cs` + `Rules.Engine.csproj`
+- Swagger lades till (`Swashbuckle.AspNetCore`) för att kunna skapa och testa regler.
+- En namngiven HttpClient (`"DeviceRegistry"`) registreras med `BaseAddress` från konfigurationen. Saknas värdet kastas ett tydligt fel, på samma sätt som i plattformens backend.
+- SignalR-anslutningen till Realtime.Hub registreras som singleton och startas en gång vid uppstart.
+
+#### Datamodell
+- **`RuleRow`** fick `Operator` (`string`, t.ex. `">"`/`"<"`), `Threshold` (`double`) och `Enabled` (`bool`, standard `true`). Operatorn är en sträng i stället för ett tal, så att regeln är läsbar både i databasen och i API:et.
+- **`AlertRow`** sparar varje larm: regel, tenant, enhet, tid, värde och ett läsbart meddelande (t.ex. `temperature 22.5 > 22`).
+- **`CreateRuleRequest`** är en separat DTO för `POST /rules`. Klienten skickar bara det som beskriver regeln, och servern sätter `Id` (`Guid.NewGuid()`), `CreatedAt` och `Enabled`. Det undviker problemet i DeviceRegistry där klientens id hamnar i databasen.
+- Databasen skapas med `EnsureCreated()`. Det lägger inte till nya kolumner i en befintlig databas, så efter ändringar i modellen togs `innovia_rules` bort (`DROP DATABASE`) och skapades om. Migrations hade varit bättre i produktion.
+
+#### Endpoints
+- `POST /rules` – skapar en regel och svarar `201 Created` med regeln.
+- `GET /rules` – listar alla regler.
+
+#### Bakgrundsworkern (`RulesWorker`)
+Ärver `BackgroundService` och kör en loop var tionde sekund:
+1. **Scope per varv:** Workern är en singleton, men `DbContext` är scoped. Därför tas `IServiceScopeFactory` in, och ett nytt scope skapas varje varv för att få färska `RulesDbContext` och `IngestReadDbContext`.
+2. **Hämtar aktiva regler** (`Where(r => r.Enabled)`).
+3. **Senaste mätvärdet** för regelns enhet och typ: `Where` → `OrderByDescending(m => m.Time)` → `FirstOrDefaultAsync`. Finns inget mätvärde hoppas regeln över.
+4. **Jämförelse** med ett `switch`-uttryck på operatorn (`">"`, `"<"`). Okända operatorer ger `false`, så att en felaktig regel aldrig larmar.
+5. **Cooldown (antispam):** Det senaste larmet för regeln hämtas. Om det är mindre än 1 minut gammalt hoppas regeln över. Utan detta skulle ett larm skickas var tionde sekund så länge värdet ligger över tröskeln. Null-kontrollen står först i villkoret (`lastAlert != null && …`), så att första larmet för en regel inte kraschar (short-circuit). Cooldownen kontrolleras före HTTP-anropet, så att DeviceRegistry inte anropas i onödan.
+6. **Tenant-slug:** Realtime.Hub grupperar klienter på tenantens *slug*, men regler och mätvärden känner bara till tenantens *GUID*. Workern frågar därför DeviceRegistry (`GET /api/tenants/{rule.TenantId}`) när en regel slår till.
+7. **Realtid:** Ett `RealTimeAlert` byggs från regeln, mätvärdet och slugen och skickas med `_hub.InvokeAsync("PublishAlert", alert)`.
+8. **Historik:** Larmet sparas som en `AlertRow`, så att det finns kvar efter omstart och kan användas för cooldownen.
+9. Fel i ett varv fångas och loggas, så att workern fortsätter med nästa varv.
+
+**Designbeslut – hur slugen hämtas:** Tre alternativ övervägdes:
+- **A)** slugen i konfigurationen – enkelt, men fungerar bara för en tenant
+- **B)** slå upp den i DeviceRegistry – en källa till sanning
+- **C)** spara slugen i regeln – dubblerad data som kan bli inaktuell
+
+B valdes, eftersom DeviceRegistry redan äger tenant-informationen och lösningen fungerar för flera tenants.
+
+### 12. Ny endpoint i DeviceRegistry (innovia-iot)
+**Fil:** `src/DeviceRegistry.Api/Program.cs`
+- `GET /api/tenants/{tenantId:guid}` – hämtar en tenant via id och svarar `404` om den inte finns. Tidigare gick det bara att slå upp tenants via slug. Route-constrainten `:guid` gör att den inte krockar med `by-slug/{slug}`.
+
+### 13. Realtime.Hub – servermetod för larm (innovia-iot)
+**Fil:** `src/Realtime.Hub/Program.cs`
+- Ny metod `PublishAlert(RealTimeAlert m)` i `TelemetryHub` som skickar eventet `alertRaised` till gruppen `tenant:{m.TenantSlug}`. Hubben hade tidigare bara stöd för mätvärden.
+- Ny klass `RealTimeAlert` (`RuleId`, `DeviceId`, `TenantSlug`, `Type`, `Value`, `Time`, `Operator`, `Threshold`). Samma klass finns i Rules.Engine, eftersom tjänsterna är separata projekt.
+- Larmet skickas bara till tenantens grupp, så att en tenant aldrig får en annan tenants larm.
+
+### 14. Ta emot och visa larm i plattformen (InnoviaGruppProjekt)
+
+#### Backend
+**DTO** – `Backend/Dto/AlertDto.cs`
+- Speglar `RealTimeAlert` fält för fält.
+
+**Bakgrundstjänst** – `Backend/Services/RealtimeListener.cs`
+- Ny hanterare `On<AlertDto>("alertRaised", …)` som loggar larmet och skickar det vidare till frontend via `IHubContext<TelemetryHub>`. Backend är redan med i tenantens grupp genom `JoinTenant`, så inget mer behövdes för att ta emot larmen.
+- Hanteraren registreras **före** `StartAsync`, så att inga event hinner komma innan lyssnaren finns.
+
+#### Frontend
+**Typ** – `Frontend/src/ts/dto/Alertdto.ts`
+- `AlertDto` i camelCase (`ruleId`, `deviceId`, …), eftersom SignalR serialiserar JSON i camelCase. GUID och tid är `string`, värde och tröskel är `number`.
+
+**Sida** – `Frontend/src/views/DevicesPage.tsx`
+- Nytt state `alerts` av typen `Record<string, AlertDto>`, med enhetens id som nyckel. Ett nytt larm för samma enhet *ersätter* det gamla, så att varje kort visar sitt senaste larm.
+- `handleAlert` registreras på `alertRaised` i samma `useEffect` som mätvärdena, och tas bort med `off` i cleanup. Anslutningen startas bara en gång.
+- `handleDismiss(deviceId)` kvitterar ett larm: den kopierar state, tar bort nyckeln med `delete` och returnerar kopian. En kopia krävs, eftersom React bara ritar om när den får ett nytt objekt.
+
+**Komponent** – `Frontend/src/components/SensorCard.tsx` + `components/CSS/SensorCard.css`
+- Nya props: `alert?` och `onDismiss?`. När ett larm finns får kortet en pulserande röd ram och en banner, till exempel *"⚠ Larm: Temperatur 22.5 > 22 · 14:16"*, med knappen **Kvittera**.
+- Kvitteras ett larm medan värdet fortfarande ligger över tröskeln, kommer ett nytt larm efter cooldownen. Det är avsiktligt, eftersom larmet fortfarande är aktivt.
+
+#### Felsökning under arbetet
+- **`EnsureCreated` och nya kolumner:** Rules.Engine kraschade på kolumner som saknades efter att `RuleRow` ändrats. Löstes genom att ta bort `innovia_rules` och låta den skapas om.
+- **Dubbel start av HubConnection:** Ett extra `StartAsync` i workern gav felet *"The HubConnection cannot be started if it is not in the Disconnected state"*. Mallen startar redan anslutningen vid uppstart, så det extra anropet togs bort.
+- **Lyssnare som togs bort direkt:** I frontend låg `off("alertRaised")` först utanför cleanup-funktionen, så lyssnaren togs bort direkt efter att den registrerats.
+
+**Verifiering:** En regel skapades via Swagger (`POST /rules`): `dev-105` (AI-server Alpha), `temperature > 22`. Simulatorn skickar temperaturer mellan 21,5 och 22,5, så regeln slår till regelbundet. Kedjan verifierades led för led:
+1. Rules.Engine loggar *"Regel … slog till: temperature = 22.49 > 22 innovia"*.
+2. Larmet finns i tabellen `Alerts` i `innovia_rules`, med högst ett larm per minut.
+3. Backend loggar *"Alarm 95090880-…: temperature = 22.46"*.
+4. AI-server Alpha-kortet på Devices-sidan blir rött och kan kvitteras.
+
+#### Kända begränsningar
+- Larmen i frontend ligger bara i minnet (React-state) och försvinner när sidan laddas om. Kvittering sparas inte i backend.
+- `GET /alerts` är inte implementerad. Larmen sparas, men historiken visas inte i plattformen.
+- Regler med `DeviceId = null` (gäller alla enheter) stöds inte av utvärderingen än.
+- Tenant-slugen hämtas från DeviceRegistry varje gång en regel slår till. En cache med tenant-id som nyckel skulle minska antalet anrop.
+
+---
+
 ## Fynd som inte åtgärdats (innovia-iot)
 - **DeviceRegistry.Api** tar emot `id` från klienten när tenants och devices skapas. Det gör att Swaggers exempel-GUID lätt hamnar i databasen och orsakar krockar på primärnyckeln. Servern borde generera id:t, till exempel genom en separat DTO utan `id`.
 - **Ingest.Gateway** svarar med `500` istället för `404`/`400` när tenant eller device inte hittas i DeviceRegistry.
 - **Portal.Adapter** tar emot `tenant` i alla endpoints men filtrerar aldrig på den. Den som känner till ett `deviceId` kan läsa dess data oavsett tenant.
 - **Portal.Adapter:** `GET /portal/{tenantId}/devices` och `/devices/by-serial/{serial}` finns i dokumentationen men är inte implementerade. `rooms/{roomId}/latest` returnerar hårdkodad mock-data.
 - **Portal.Adapter:** `series` kräver `type`, `from` och `to`, trots att dokumentationen anger dem som valfria.
+- **Rules.Engine** använder `EnsureCreated()`, som inte uppdaterar schemat när modellen ändras. Migrations borde användas.
+- **Realtime.Hub** har ingen autentisering. Vem som helst kan ansluta, gå med i valfri tenants grupp med `JoinTenant` och anropa `PublishAlert`.

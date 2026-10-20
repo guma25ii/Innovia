@@ -17,9 +17,9 @@ public class DeviceService
     public async Task<List<DeviceDto>> GetDeviceServiceAsync()
     {
         var slug = _configuration["IoT:TenantSlug"];
-        var http = _httpClientFactory.CreateClient("IoT");
-        var tenant = await http.GetFromJsonAsync<TenantDto>($"/api/tenants/by-slug/{slug}");
-        var devices = await http.GetFromJsonAsync<List<DeviceDto>>($"/api/tenants/{tenant.Id}/devices");
+        var http = _httpClientFactory.CreateClient("IoT"); // hämtar den namngivna klienten som registrerades i Program.cs
+        var tenant = await http.GetFromJsonAsync<TenantDto>($"/api/tenants/by-slug/{slug}"); // hämtar slug till tenanten
+        var devices = await http.GetFromJsonAsync<List<DeviceDto>>($"/api/tenants/{tenant.Id}/devices"); // hämtar enheterna från tenant
         return devices;
 
     }

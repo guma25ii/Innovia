@@ -6,6 +6,75 @@ Lösningen består av två repon:
 
 ---
 
+## Så startar du lösningen
+
+Kräver .NET 8 SDK, Node.js och Docker Desktop. Allt körs lokalt, och varje tjänst startas i ett eget terminalfönster. **Ordningen spelar roll.**
+
+### 1. Docker
+```bash
+# i innovia-iot
+docker compose -f deploy/docker-compose.yml up -d    # TimescaleDB :5432, Mosquitto :1883, Redis :6379
+
+# i InnoviaGruppProjekt
+docker compose -f Backend/DB/compose.yaml up -d      # plattformens Postgres på :5433
+```
+
+### 2. IoT-tjänsterna (`innovia-iot/src`, `dotnet run` i varje mapp)
+| Ordning | Tjänst | Port |
+|---|---|---|
+| 1 | Realtime.Hub | 5103 |
+| 2 | DeviceRegistry.Api | 5101 |
+| 3 | Ingest.Gateway | 5102 |
+
+**Realtime.Hub måste vara igång före Ingest.Gateway**, eftersom Ingest ansluter till hubben vid uppstart. Startas de i fel ordning kommer inga mätvärden fram; starta då om Ingest.
+
+### 3. Skapa tenant och enheter (bara första gången)
+IoT-databasen är tom på en ny dator. Öppna Swagger för DeviceRegistry på `http://localhost:5101/swagger`:
+
+1. `POST /api/tenants`. Ta bort `id` ur Swaggers exempel så att servern skapar det:
+   ```json
+   { "name": "Innovia Hub", "slug": "innovia" }
+   ```
+   Spara `id` från svaret, det är tenantens GUID.
+2. `POST /api/tenants/{tenantId}/devices`, en gång per enhet från `dev-101` till `dev-110` (ta bort `id` och `tenantId` ur exemplet):
+   ```json
+   { "model": "Acme CO2-Temp", "serial": "dev-101", "status": "active" }
+   ```
+
+Slugen och serial-numren måste stämma exakt, eftersom simulatorn publicerar på `tenants/innovia/devices/dev-101/measurements` och så vidare.
+
+### 4. Simulator och Rules.Engine
+| Ordning | Tjänst | Port |
+|---|---|---|
+| 4 | Edge.Simulator | – (skickar via MQTT var 10:e sekund) |
+| 5 | Rules.Engine | 5105 |
+
+Skapa en regel i Swagger för Rules.Engine på `http://localhost:5105/swagger` med `POST /rules`. `deviceId` är GUID:en för `dev-105`, som syns i `GET /api/tenants/{tenantId}/devices` i DeviceRegistry:
+```json
+{ "tenantId": "<tenantens id>", "deviceId": "<dev-105:s id>", "type": "temperature", "operator": ">", "threshold": 22 }
+```
+Simulatorn skickar temperaturer mellan 21,5 och 22,5 °C, så regeln slår till regelbundet (högst en gång per minut).
+
+### 5. Plattformen
+```bash
+cd Backend
+dotnet user-secrets set "Jwt:Key" "<en-lång-hemlig-nyckel>"   # bara första gången
+dotnet run                                                    # http://localhost:5109
+
+cd Frontend
+npm install
+npm run dev                                                   # http://localhost:5173
+```
+Logga in på `http://localhost:5173` med `admin` / `Admin123!` och öppna **Devices** i menyn.
+
+### Om något inte syns
+- **Inga kort:** DeviceRegistry är inte igång, eller tenanten med slugen `innovia` saknas.
+- **Korten visar bara "–":** vänta upp till 10 sekunder. Kommer inget, startades Ingest troligen före Realtime.Hub. Starta om Ingest.
+- **Ingest loggar fel om tenant eller device:** tenanten eller enheterna är inte skapade (steg 3).
+- **Inget larm:** regeln saknas, eller fel `deviceId`. Kontrollera med `GET /rules`.
+
+---
+
 ## G-krav
 
 ### 1. Installation och konfiguration (innovia-iot)

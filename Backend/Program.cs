@@ -29,6 +29,7 @@ builder.Services.AddHttpClient("openAi", client =>
     client.DefaultRequestHeaders.Accept.ParseAdd("application/json");
 });
 
+// egistrerar en namngiven HttpClient, "IoT", med grundadressen från IoT:DeviceRegistryUrl
 builder.Services.AddHttpClient("IoT", client =>
 {
 
@@ -71,7 +72,9 @@ builder.Services.AddScoped<TokenService>();
 builder.Services.AddScoped<BookingRepository>();
 builder.Services.AddScoped<BookingService>();
 builder.Services.AddScoped<ResourceRepository>();
+// registerar deviceservice så att controllern får den via sin constructor
 builder.Services.AddScoped<DeviceService>();
+// objektet startas automatiskt när appen startar och kör i bakgrunden hela tiden
 builder.Services.AddHostedService<RealtimeListener>();
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
@@ -139,6 +142,7 @@ app.UseAuthorization();
 
 app.MapControllers();
 app.MapHub<BookingHub>("/hubs/bookings");
+// skapar addressen och publicerar hubben på den adressen så att webbläsare kan ansulta, det är härifrån frontend ansluter sig
 app.MapHub<TelemetryHub>("/hubs/telemetry");
 
 app.Run();

@@ -10,6 +10,7 @@ Webbapplikation för att boka mötesrum, skrivbord, VR-headset och AI-server. Ba
 - **Roller** – vanliga användare hanterar sina egna bokningar, administratörer ser och tar bort allas.
 - **Realtid** – nya bokningar och avbokningar skickas till klienterna via SignalR, utan omladdning.
 - **AI-assistent** – en chatt som svarar på frågor om kontoret och kan slå upp lediga tider och boka åt användaren.
+- **IoT-sensorer** – administratörer ser temperatur och CO₂ per rum i realtid, med larm när ett värde går över en regel.
 
 ## Teknik
 
@@ -20,24 +21,25 @@ Webbapplikation för att boka mötesrum, skrivbord, VR-headset och AI-server. Ba
 | Inloggning | JWT med rollerna `User` och `Admin` |
 | AI | OpenAI Responses API (`gpt-4.1`) med verktygsanrop |
 | Frontend | React 19, TypeScript, Vite, React Router, axios, Schedule-X |
+| IoT | Innovia IoT-tjänsten (DeviceRegistry, Realtime.Hub, Rules.Engine) via HttpClient och SignalR-klient |
 
 ## Struktur
 
 ```
 Backend/
-  Controllers/   REST-endpoints (User, Admin, Booking, Resource, AI)
-  Services/      Affärslogik, token och SignalR-notiser
+  Controllers/   REST-endpoints (User, Admin, Booking, Resource, AI, Device)
+  Services/      Affärslogik, token, SignalR-notiser och IoT (DeviceService, RealtimeListener)
   Repository/    Databasåtkomst
-  Hubs/          BookingHub (SignalR)
+  Hubs/          BookingHub och TelemetryHub (SignalR)
   Migrations/    EF Core-migrationer
   AiKnowledge/   Kontorsinformation som AI-assistenten svarar utifrån
 Frontend/
-  src/views/       Sidor: login, dashboard, kalender, admin
+  src/views/       Sidor: login, dashboard, kalender, admin, sensorer (Devices)
   src/components/  Återanvändbara komponenter
   src/ts/          API-anrop, SignalR-klient, AuthContext
 ```
 
-Backend följer kedjan controller → service → repository → databas. Frontend pratar med backend via REST under `/api` och SignalR under `/hubs/bookings`.
+Backend följer kedjan controller → service → repository → databas. Frontend pratar med backend via REST under `/api` och SignalR under `/hubs/bookings` (bokningar) och `/hubs/telemetry` (sensorvärden och larm).
 
 ## Kom igång
 

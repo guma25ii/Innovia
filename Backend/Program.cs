@@ -9,6 +9,7 @@ using Backend.Services;
 using Microsoft.EntityFrameworkCore;
 using System.Net.Http.Headers;
 using DotNetEnv;
+using Microsoft.AspNetCore.Mvc.Routing;
 
 var builder = WebApplication.CreateBuilder(args);
 DotNetEnv.Env.Load();
@@ -26,6 +27,14 @@ builder.Services.AddHttpClient("openAi", client =>
 
     client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
     client.DefaultRequestHeaders.Accept.ParseAdd("application/json");
+});
+
+// egistrerar en namngiven HttpClient, "IoT", med grundadressen från IoT:DeviceRegistryUrl
+builder.Services.AddHttpClient("IoT", client =>
+{
+
+    client.BaseAddress = new Uri(builder.Configuration["IoT:DeviceRegistryUrl"] ?? throw new InvalidOperationException("IoT:DeviceRegistryUrl saknas "));
+
 });
 
 builder.Services.AddSwaggerGen(c =>
@@ -63,6 +72,10 @@ builder.Services.AddScoped<TokenService>();
 builder.Services.AddScoped<BookingRepository>();
 builder.Services.AddScoped<BookingService>();
 builder.Services.AddScoped<ResourceRepository>();
+// registerar deviceservice så att controllern får den via sin constructor
+builder.Services.AddScoped<DeviceService>();
+// objektet startas automatiskt när appen startar och kör i bakgrunden hela tiden
+builder.Services.AddHostedService<RealtimeListener>();
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException("The DefaultConnection connection string is missing");
@@ -87,7 +100,8 @@ builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
                   {
-                      options.TokenValidationParameters = new TokenValidationParameters {
+                      options.TokenValidationParameters = new TokenValidationParameters
+                      {
                           ValidateIssuer = true,
                           ValidIssuer = builder.Configuration["Jwt:Issuer"],
 
@@ -128,5 +142,7 @@ app.UseAuthorization();
 
 app.MapControllers();
 app.MapHub<BookingHub>("/hubs/bookings");
+// skapar addressen och publicerar hubben på den adressen så att webbläsare kan ansulta, det är härifrån frontend ansluter sig
+app.MapHub<TelemetryHub>("/hubs/telemetry");
 
 app.Run();

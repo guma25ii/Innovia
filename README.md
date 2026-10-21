@@ -46,10 +46,12 @@ Du behöver [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0), [Nod
 ### 1. Starta databasen
 
 ```bash
-docker run --name innovia-db -e POSTGRES_USER=app -e POSTGRES_PASSWORD=devpassword -e POSTGRES_DB=appdb -p 5432:5432 -d postgres
+docker compose -f Backend/DB/compose.yaml up -d
 ```
 
-Nästa gång räcker det med `docker start innovia-db`.
+Databasen exponeras på port **5433**, så att den inte krockar med IoT-tjänstens databas på 5432. Nästa gång räcker samma kommando.
+
+> **IoT-integrationen:** hela startordningen för IoT-tjänsterna, och hur tenant, enheter och regel skapas, finns i [Implementation.md](Implementation.md#så-startar-du-lösningen).
 
 ### 2. Starta backend
 
@@ -79,7 +81,7 @@ Seed-datan skapar 24 resurser och ett administratörskonto för lokal utveckling
 
 ## Felsökning
 
-**"Failed to connect to 127.0.0.1:5432"** – PostgreSQL kör inte. Kontrollera att Docker Desktop är igång och att containern är startad (`docker start innovia-db`).
+**"Failed to connect to 127.0.0.1:5433"** – PostgreSQL kör inte. Kontrollera att Docker Desktop är igång och att containern är startad (`docker compose -f Backend/DB/compose.yaml up -d`). Observera att plattformens databas ligger på port 5433.
 
 **AI-chatten svarar inte** – `OPENAI_API_KEY` saknas eller är ogiltig i `Backend/.env`.
 

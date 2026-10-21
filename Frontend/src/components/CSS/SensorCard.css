@@ -1,0 +1,124 @@
+.sensorCard{
+    background-color: white;
+    display: flex;
+    flex-direction: column;
+    border-radius: 20px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    padding: 20px;
+    gap: 16px;
+}
+
+.sensorCardTitle{
+    margin: 0;
+    color: rgb(107, 106, 106);
+    font-size: large;
+    font-weight: 400;
+}
+
+.sensorCardStats{
+    display: flex;
+    gap: 24px;
+}
+
+.sensorStat{
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.sensorStatLabel{
+    margin: 0;
+    font-size: 12px;
+    color: grey;
+}
+
+.sensorStatValue{
+    margin: 0;
+    color: black;
+    font-size: xx-large;
+    font-weight: bold;
+}
+
+.sensorStatUnit{
+    margin-left: 4px;
+    font-size: small;
+    font-weight: 400;
+    color: grey;
+}
+
+.sensorCardFooter{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.sensorCardSerial{
+    margin: 0;
+    color: grey;
+    font-size: small;
+}
+
+.sensorStatus{
+    padding: 4px 10px;
+    border-radius: 9999px;
+    font-size: small;
+}
+
+.sensorStatusActive{
+    background-color: #dcfce7;
+    color: #16a34a;
+}
+
+.sensorStatusInactive{
+    background-color: #fee2e2;
+    color: #dc2626;
+}
+
+/* Larm */
+.sensorCardAlert{
+    box-shadow: 0 0 0 2px #fca5a5, 0 4px 12px rgba(220,38,38,0.15);
+    animation: sensorAlertPulse 2s ease-in-out infinite;
+}
+
+.sensorAlertBanner{
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background-color: #fee2e2;
+    color: #b91c1c;
+    border-radius: 12px;
+    padding: 8px 12px;
+    font-size: small;
+    font-weight: 600;
+}
+
+.sensorAlertIcon{
+    font-size: medium;
+}
+
+.sensorAlertTime{
+    margin-left: auto;
+    font-weight: 400;
+    color: #dc2626;
+}
+
+@keyframes sensorAlertPulse{
+    0%, 100% { box-shadow: 0 0 0 2px #fca5a5, 0 4px 12px rgba(220,38,38,0.15); }
+    50%      { box-shadow: 0 0 0 4px #fecaca, 0 4px 16px rgba(220,38,38,0.25); }
+}
+
+.sensorAlertDismiss{
+    border: none;
+    background-color: #dc2626;
+    color: white;
+    border-radius: 9999px;
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s;
+}
+
+.sensorAlertDismiss:hover{
+    background-color: #b91c1c;
+}

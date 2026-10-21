@@ -1,0 +1,19 @@
+.devicesContent{
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  gap: 24px;
+  overflow-y: auto;
+}
+.devicesContent::-webkit-scrollbar {
+  display: none;
+}
+.devicesContent h2{
+  margin: 0;
+}
+.sensorContent{
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 24px;
+}

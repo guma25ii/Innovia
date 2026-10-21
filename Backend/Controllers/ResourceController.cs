@@ -16,7 +16,7 @@ public class ResourceController(ResourceRepository repo) : ControllerBase
 {
 
     private readonly ResourceRepository _repo = repo;
-    
+
     //hämtar alla tillgängliga resurser
     [HttpGet]
     public async Task<IActionResult> GetAllResources()
@@ -26,7 +26,8 @@ public class ResourceController(ResourceRepository repo) : ControllerBase
         {
             Id = r.Id,
             Name = r.Name,
-            Type = r.Type
+            Type = r.Type,
+            SensorSerial = r.SensorSerial
         });
 
         return Ok(dtos);

@@ -106,7 +106,7 @@ Logga in på `http://localhost:5173` med `admin` / `Admin123!` och öppna **Devi
 **Fil:** `src/Ingest.Gateway/Program.cs` – `DeviceRegistryClient.ResolveAsync`
 
 - **Problem:** Alla mätvärden från alla 10 enheter sparades på `dev-101`. Cachen använde bara `tenantSlug` som nyckel, men värdet innehöll både tenantens och en specifik enhets GUID. Första enheten som skickade data (`dev-101`) fick platsen i cachen, och alla efterföljande enheter i samma tenant fick dess GUID.
-- **Lösning:** Cache-nyckeln består nu av både tenant och serial (`{tenantSlug}:{deviceSerial}`), så att varje enhet får en egen plats i cachen. Nyckeln skapas i en variabel och används både vid läsning (`TryGetValue`) och skrivning.
+- **Lösning:** Cache-nyckeln består nu av både tenant och serial (`$"{tenantSlug} : {deviceSerial}"`), så att varje enhet får en egen plats i cachen. Nyckeln skapas i en variabel och används både vid läsning (`TryGetValue`) och skrivning.
 - **Verifiering:** Kontrollerade med `GET /ingest/debug/device/{deviceId}` att olika enheter får egna mätvärden, och att mätvärdena syns via Portal.Adapter.
 
 ### 6. Portkonflikt mellan databaserna (InnoviaGruppProjekt)
@@ -121,7 +121,9 @@ Frontend pratar bara med vår egen backend (Backend-for-Frontend). Backend anrop
 - **Enhetslistan:** Frontend → vår backend (`/api/Device`) → DeviceRegistry
 - **Realtid:** Realtime.Hub → vår backend (SignalR-klient) → frontend (vår SignalR-hub)
 
-**Varför:** IoT-tjänsterna saknar autentisering. Genom att gå via vår backend skyddas de av vår JWT-inloggning och behöver inte exponeras mot webbläsaren. IoT-adresserna finns dessutom på ett enda ställe (backendens konfiguration).
+**Varför:** IoT-tjänsterna saknar autentisering. Genom att gå via vår backend skyddas de av vår JWT-inloggning och behöver inte exponeras mot webbläsaren. IoT-adresserna finns dessutom på ett enda ställe (backendens konfiguration).
+
+**Varför inte Portal.Adapter:** Portal.Adapter är ett läs-API för historik, till exempel grafer över tid. Kraven gällde en enhetslista och realtidsvärden, så enheterna hämtas direkt från DeviceRegistry och värdena via Realtime.Hub. Bristerna jag hittade när jag testade den står under "Fynd som inte åtgärdats".
 
 
 ### 8. Lista enheterna i plattformen (InnoviaGruppProjekt)
@@ -159,7 +161,7 @@ Enheterna hämtas från DeviceRegistry via vår backend och visas på en egen si
 
 **Sida** – `Frontend/src/views/DevicesPage.tsx`
 - Hämtar enheterna i en `useEffect` med tom beroendelista (`[]`), så att listan bara hämtas en gång när sidan laddas. Vilka enheter som finns ändras sällan; mätvärdena kommer istället i realtid via SignalR.
-- Visar serial, modell och status för varje enhet.
+- Visade först serial, modell och status för varje enhet. Senare ersattes listan av ett kort per sensor med rumsnamn och realtidsvärden (se avsnitt 9–10).
 
 **Routing och meny** – `Frontend/src/App.tsx`, `Frontend/src/components/Sidebar.tsx`
 - Ny route `/devices`, skyddad med `ProtectedRoute requiredRole='Admin'`.
@@ -389,7 +391,7 @@ B valdes, eftersom DeviceRegistry redan äger tenant-informationen och lösninge
 - **DeviceRegistry.Api** tar emot `id` från klienten när tenants och devices skapas. Det gör att Swaggers exempel-GUID lätt hamnar i databasen och orsakar krockar på primärnyckeln. Servern borde generera id:t, till exempel genom en separat DTO utan `id`.
 - **Ingest.Gateway** svarar med `500` istället för `404`/`400` när tenant eller device inte hittas i DeviceRegistry.
 - **Portal.Adapter** tar emot `tenant` i alla endpoints men filtrerar aldrig på den. Den som känner till ett `deviceId` kan läsa dess data oavsett tenant.
-- **Portal.Adapter:** `GET /portal/{tenantId}/devices` och `/devices/by-serial/{serial}` finns i dokumentationen men är inte implementerade. `rooms/{roomId}/latest` returnerar hårdkodad mock-data.
+- **Portal.Adapter:** `GET /portal/{tenantId}/devices` och `/devices/by-serial/{serial}` finns i dokumentationen men är inte implementerade. `rooms/{roomId}/latest` returnerar hårdkodade värden istället för att läsa databasen.
 - **Portal.Adapter:** `series` kräver `type`, `from` och `to`, trots att dokumentationen anger dem som valfria.
 - **Rules.Engine** använder `EnsureCreated()`, som inte uppdaterar schemat när modellen ändras. Migrations borde användas.
 - **Realtime.Hub** har ingen autentisering. Vem som helst kan ansluta, gå med i valfri tenants grupp med `JoinTenant` och anropa `PublishAlert`.

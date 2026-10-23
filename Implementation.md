@@ -77,100 +77,66 @@ Logga in på `http://localhost:5173` med `admin` / `Admin123!` och öppna **Devi
 
 ## G-krav
 
-### 1. Installation och konfiguration (innovia-iot)
-- Startade PostgreSQL, Redis och Mosquitto med `docker compose -f deploy/docker-compose.yml up -d`.
-- Startade DeviceRegistry.Api, Ingest.Gateway, Realtime.Hub och Portal.Adapter med `dotnet run` och verifierade att Swagger fungerar för varje tjänst.
+### 1–2. Installation och registrering av enheter (innovia-iot)
+Jag startade PostgreSQL, Redis och Mosquitto med Docker Compose och sedan DeviceRegistry.Api, Ingest.Gateway, Realtime.Hub och Portal.Adapter med `dotnet run`. Jag kollade att Swagger fungerade för varje tjänst.
 
-### 2. Registrering av enheter (innovia-iot)
-- Skapade tenanten **Innovia Hub** (slug: `innovia`) via `POST /api/tenants`.
-- Registrerade 10 enheter (`dev-101` till `dev-110`, modell `Acme CO2-Temp`) via `POST /api/tenants/{tenantId}/devices`.
+I DeviceRegistry skapade jag tenanten **Innovia Hub** (slug `innovia`) och registrerade tio enheter, `dev-101` till `dev-110` (modell `Acme CO2-Temp`).
 
 ### 3. Edge.Simulator – simulera 10 enheter (innovia-iot)
 **Fil:** `src/Edge.Simulator/Program.cs`
 
-- **Före:** Simulatorn skickade data för en enda hårdkodad enhet (`dev-101`).
-- **Efter:** Serial-numren för alla 10 enheter ligger i en array. En `foreach`-loop publicerar ett mätvärde (temperatur och CO₂) per enhet via MQTT, och sedan väntar loopen 10 sekunder. Alla enheter får alltså nya värden var 10:e sekund.
-- `deviceId`, `apiKey` och MQTT-topic byggs från loopvariabeln med stränginterpolering.
-- **Avvägning:** Serial-numren är hårdkodade, eftersom Simulatorn är en mock av fysiska sensorer, och en riktig sensor känner till sitt eget serial-nummer. En möjlig förbättring är att hämta enheterna från DeviceRegistry när Simulatorn startar.
+Simulatorn skickade från början bara data för `dev-101`. Jag la serial-numren för alla tio enheter i en array och lät en `foreach` publicera ett mätvärde (temperatur och CO₂) per enhet via MQTT. Efter varje varv väntar loopen 10 sekunder. `deviceId`, `apiKey` och topic byggs från loopvariabeln.
 
-### 4. Bugg: tidszon vid lagring av mätvärden (innovia-iot)
+Serial-numren är hårdkodade. Det tycker jag är okej eftersom simulatorn låtsas vara fysiska sensorer, och en riktig sensor vet sitt eget serial-nummer. Annars hade man kunnat hämta enheterna från DeviceRegistry vid start.
+
+### 4. Bugg: tidszon när mätvärden sparas (innovia-iot)
 **Fil:** `src/Ingest.Gateway/Program.cs` – `IngestService.ProcessAsync`
 
-- **Problem:** Ingest kraschade vid lagring med felet
-  `Cannot write DateTimeOffset with Offset=02:00:00 to PostgreSQL type 'timestamp with time zone', only offset 0 (UTC) is supported.`
-  Simulatorn skickar tidsstämplar i lokal tid (`DateTimeOffset.Now`, +02:00), men Npgsql accepterar bara `DateTimeOffset` med offset 0.
-- **Lösning:** Tidsstämpeln görs om med `ToUniversalTime()` innan den sparas. Det är samma ögonblick, bara uttryckt i UTC, så ingen information går förlorad.
-- **Varför i Ingest och inte i Simulatorn:** Ingest tar emot data från alla enheter. En tidsstämpel med offset är giltig ISO 8601, så Ingest måste klara av det oavsett avsändare.
+Ingest kraschade när mätvärden skulle sparas:
+`Cannot write DateTimeOffset with Offset=02:00:00 to PostgreSQL type 'timestamp with time zone', only offset 0 (UTC) is supported.`
 
-### 5. Bugg: felaktig cache i DeviceRegistryClient (innovia-iot)
+Simulatorn skickar tid i lokal tid (+02:00), men Npgsql tar bara emot `DateTimeOffset` i UTC. Jag löste det med `ToUniversalTime()` innan tiden sparas. Det är samma tidpunkt, bara i UTC. Jag la fixen i Ingest och inte i simulatorn, eftersom Ingest tar emot data från alla enheter och borde klara tider med offset oavsett vem som skickar.
+
+### 5. Bugg: fel i cachen i DeviceRegistryClient (innovia-iot)
 **Fil:** `src/Ingest.Gateway/Program.cs` – `DeviceRegistryClient.ResolveAsync`
 
-- **Problem:** Alla mätvärden från alla 10 enheter sparades på `dev-101`. Cachen använde bara `tenantSlug` som nyckel, men värdet innehöll både tenantens och en specifik enhets GUID. Första enheten som skickade data (`dev-101`) fick platsen i cachen, och alla efterföljande enheter i samma tenant fick dess GUID.
-- **Lösning:** Cache-nyckeln består nu av både tenant och serial (`$"{tenantSlug} : {deviceSerial}"`), så att varje enhet får en egen plats i cachen. Nyckeln skapas i en variabel och används både vid läsning (`TryGetValue`) och skrivning.
-- **Verifiering:** Kontrollerade med `GET /ingest/debug/device/{deviceId}` att olika enheter får egna mätvärden, och att mätvärdena syns via Portal.Adapter.
+Alla mätvärden från alla tio enheter hamnade på `dev-101`. Det visade sig att cachen bara använde `tenantSlug` som nyckel, fast värdet innehöll GUID:en för en specifik enhet. Den första enheten som skickade data hamnade i cachen, och sedan fick alla andra enheter dess GUID.
+
+Jag ändrade nyckeln till både tenant och serial (`$"{tenantSlug} : {deviceSerial}"`), så att varje enhet får en egen plats. Med `GET /ingest/debug/device/{deviceId}` kollade jag att enheterna fick egna mätvärden, och att de syntes via Portal.Adapter.
 
 ### 6. Portkonflikt mellan databaserna (InnoviaGruppProjekt)
 **Filer:** `Backend/DB/compose.yaml`, `Backend/appsettings.Development.json`
 
-- **Problem:** Både plattformens databas och IoT-tjänstens databas använde port 5432 på värddatorn, så de kunde inte köras samtidigt.
-- **Lösning:** Plattformens databas exponeras nu på port 5433 (`"5433:5432"`), och connection stringen pekar på `Port=5433`. Inuti containern lyssnar Postgres fortfarande på 5432. Det är bara porten på värddatorn som har ändrats.
-- **Varför i plattformen och inte i IoT-tjänsten:** Ändringen krävde bara två filer här, medan IoT-tjänsten har connection strings i flera mikrotjänster.
+Både plattformens databas och IoT-databasen ville ha port 5432, så de gick inte att köra samtidigt. Jag flyttade plattformens databas till port 5433 på värddatorn (`"5433:5432"`) och ändrade connection stringen. Det var enklare att ändra här, där det bara rörde två filer, än i IoT-tjänsten som har connection strings i flera tjänster.
 
 ### 7. Arkitektur för integrationen (InnoviaGruppProjekt)
-Frontend pratar bara med vår egen backend (Backend-for-Frontend). Backend anropar i sin tur IoT-tjänsterna:
+Frontend pratar bara med vår egen backend, som i sin tur pratar med IoT-tjänsterna:
 - **Enhetslistan:** Frontend → vår backend (`/api/Device`) → DeviceRegistry
-- **Realtid:** Realtime.Hub → vår backend (SignalR-klient) → frontend (vår SignalR-hub)
+- **Realtid:** Realtime.Hub → vår backend (SignalR-klient) → frontend (vår egen SignalR-hub)
 
-**Varför:** IoT-tjänsterna saknar autentisering. Genom att gå via vår backend skyddas de av vår JWT-inloggning och behöver inte exponeras mot webbläsaren. IoT-adresserna finns dessutom på ett enda ställe (backendens konfiguration).
+Jag valde det här eftersom IoT-tjänsterna saknar inloggning. Via vår backend skyddas de av vår JWT-inloggning, och IoT-adresserna finns bara på ett ställe, i backendens konfiguration.
 
-**Varför inte Portal.Adapter:** Portal.Adapter är ett läs-API för historik, till exempel grafer över tid. Kraven gällde en enhetslista och realtidsvärden, så enheterna hämtas direkt från DeviceRegistry och värdena via Realtime.Hub. Bristerna jag hittade när jag testade den står under "Fynd som inte åtgärdats".
-
+Portal.Adapter använde jag inte. Den är till för historik, till exempel grafer över tid, och uppgiften handlade om en enhetslista och realtidsvärden. Det jag hittade när jag testade den står under "Fynd som inte åtgärdats".
 
 ### 8. Lista enheterna i plattformen (InnoviaGruppProjekt)
-Enheterna hämtas från DeviceRegistry via vår backend och visas på en egen sida i portalen som bara administratörer har åtkomst till.
+Enheterna visas på en egen sida, **Devices**, som bara admin kommer åt.
 
-#### Backend
-**Konfiguration** – `Backend/appsettings.json`
-- Ny sektion `IoT` med `DeviceRegistryUrl` (`http://localhost:5101`) och `TenantSlug` (`innovia`). Adressen och tenanten hårdkodas alltså inte i koden, och det finns ett enda ställe att ändra om IoT-tjänsten flyttas.
+**Backend**
+- I `appsettings.json` la jag till en sektion `IoT` med `DeviceRegistryUrl` och `TenantSlug`, så att adressen inte är hårdkodad.
+- I `Program.cs` registrerade jag en namngiven HttpClient (`"IoT"`) med adressen från konfigurationen, och `DeviceService` med `AddScoped`.
+- `DeviceDto` och `TenantDto` är egna klasser som matchar JSON-svaren från DeviceRegistry, så att vår backend inte är beroende av IoT-projektets klasser.
+- `DeviceService` är den enda klassen som pratar med DeviceRegistry. Den slår först upp tenantens id via slugen (`GET /api/tenants/by-slug/{slug}`) och hämtar sedan enheterna (`GET /api/tenants/{tenantId}/devices`).
+- `DeviceController` har `GET /api/Device` och är skyddad med `[Authorize(Roles = "Admin")]`. Det räcker inte att dölja menyvalet i frontend, eftersom vem som helst annars kan anropa API:et direkt.
 
-**HttpClient** – `Backend/Program.cs`
-- En namngiven HttpClient (`"IoT"`) registreras med `AddHttpClient`, med `BaseAddress` från `IoT:DeviceRegistryUrl`. Saknas värdet kastas ett tydligt `InvalidOperationException`.
-- `DeviceService` registreras med `AddScoped`, på samma sätt som övriga services.
+**Frontend**
+- `DeviceDto.ts` och `getDevices()` i `Resource.tsx` följer samma mönster som de andra API-anropen.
+- `DevicesPage.tsx` hämtar enheterna en gång i en `useEffect` när sidan laddas. Vilka enheter som finns ändras sällan, och mätvärdena kommer ändå via SignalR.
+- I `App.tsx` finns en ny route `/devices` med `ProtectedRoute requiredRole='Admin'`, och menyvalet i `Sidebar.tsx` syns bara för admin.
 
-**DTO:er** – `Backend/Dto/DeviceDto.cs`, `Backend/Dto/TenantDto.cs`
-- Egna klasser som speglar JSON-svaren från DeviceRegistry. Vår backend är inte beroende av IoT-projektets klasser, eftersom de är två separata system.
-- `Id` och `TenantId` är `Guid`, och `RoomId` är `Guid?` eftersom en enhet inte behöver vara kopplad till ett rum.
-
-**Service** – `Backend/Services/DeviceService.cs`
-- Den enda klassen i vår backend som pratar med DeviceRegistry. Den tar emot `IHttpClientFactory` och `IConfiguration` via dependency injection.
-- `GetDeviceServiceAsync()` gör två anrop:
-  1. `GET /api/tenants/by-slug/{slug}` – slår upp tenantens id utifrån slugen i konfigurationen.
-  2. `GET /api/tenants/{tenantId}/devices` – hämtar alla enheter för tenanten.
-- Uppdelningen följer projektets befintliga struktur (Controller → Service), så att logiken kan återanvändas, till exempel för realtidsdelen.
-
-**Controller** – `Backend/Controllers/DeviceController.cs`
-- `GET /api/Device` returnerar enhetslistan.
-- Skyddad med `[Authorize(Roles = "Admin")]`. En vanlig användare får `403 Forbidden`, och en utloggad användare får `401 Unauthorized`. Skyddet i backend behövs eftersom ett dolt menyval i frontend inte hindrar någon från att anropa API:et direkt.
-
-#### Frontend
-**Typ** – `Frontend/src/ts/dto/DeviceDto.ts`
-- TypeScript-typ som matchar backendens svar. GUID:ar är `string` i TypeScript, och `roomId` är `string | null`.
-
-**API-anrop** – `Frontend/src/ts/apiCalls/Resource.tsx`
-- `getDevices()` anropar `/api/device` med axios och skickar med JWT-token, enligt samma mönster som övriga API-anrop. Vite-proxyn vidarebefordrar anropet till backend.
-
-**Sida** – `Frontend/src/views/DevicesPage.tsx`
-- Hämtar enheterna i en `useEffect` med tom beroendelista (`[]`), så att listan bara hämtas en gång när sidan laddas. Vilka enheter som finns ändras sällan; mätvärdena kommer istället i realtid via SignalR.
-- Visade först serial, modell och status för varje enhet. Senare ersattes listan av ett kort per sensor med rumsnamn och realtidsvärden (se avsnitt 9–10).
-
-**Routing och meny** – `Frontend/src/App.tsx`, `Frontend/src/components/Sidebar.tsx`
-- Ny route `/devices`, skyddad med `ProtectedRoute requiredRole='Admin'`.
-- Menyvalet "Devices" visas bara när den inloggade användaren har rollen Admin.
-
-**Verifiering:** Testade `GET /api/Device` i Swagger med en admin-token och fick alla 10 enheter. Inloggad som admin i portalen visas `dev-101` till `dev-110` under "Devices".
+I Swagger fick jag tillbaka alla tio enheter med en admin-token, och i portalen syns `dev-101` till `dev-110`.
 
 ### 9. Realtidsvärden via SignalR (InnoviaGruppProjekt)
-Den senaste temperaturen och CO₂-halten för varje enhet visas på Devices-sidan och uppdateras automatiskt när nya mätvärden kommer in, utan att sidan laddas om.
+Senaste temperatur och CO₂ för varje enhet visas på Devices-sidan och uppdateras utan att man laddar om sidan.
 
 **Dataflöde:**
 ```
@@ -183,63 +149,32 @@ Edge.Simulator → Ingest.Gateway → Realtime.Hub (5103)
                       vår TelemetryHub (/hubs/telemetry) → DevicesPage
 ```
 
-#### Backend
-**Konfiguration** – `Backend/appsettings.json`
-- Ny nyckel `IoT:RealTimeHubUrl` (`http://localhost:5103/hub/telemetry`) bredvid `DeviceRegistryUrl` och `TenantSlug`.
+**Backend**
+- I `appsettings.json` la jag till `IoT:RealTimeHubUrl`. För att vår backend ska kunna ansluta *som klient* till Realtime.Hub behövdes paketet `Microsoft.AspNetCore.SignalR.Client`.
+- `TelemetryHub` är en egen, tom hub, skild från `BookingHub`. Den behöver inga metoder eftersom det bara är servern som skickar.
+- `MeasurementDto` matchar `RealtimeMeasurement` i Realtime.Hub.
+- `RealtimeListener` är en `BackgroundService` som startar med appen. Den ansluter till Realtime.Hub med `WithAutomaticReconnect()`, lyssnar på `measurementReceived` och skickar vidare varje mätvärde till vår `TelemetryHub` via `IHubContext`. Efter `StartAsync` anropar den `JoinTenant` med slugen, eftersom Realtime.Hub bara skickar till tenantens grupp. Går anslutningen inte loggas en varning, men resten av backend fortsätter fungera.
+- I `Program.cs` registrerade jag den med `AddHostedService` (inte `AddScoped`, eftersom ingen ber om den utan den ska bara starta) och mappade hubben på `/hubs/telemetry`.
 
-**NuGet-paket** – `Backend/Backend.csproj`
-- `Microsoft.AspNetCore.SignalR.Client` (8.0.x). SignalR-servern ingår i ASP.NET Core, men för att vår backend själv ska kunna ansluta *som klient* till Realtime.Hub behövs klientpaketet. Version 8 matchar projektets `net8.0`.
+**Frontend**
+- `telemetrySignalr.ts` är en egen anslutning till `/hubs/telemetry`, byggd som den befintliga `signalr.ts`.
+- I `DevicesPage.tsx` sparas de senaste värdena i ett state `latestValue`, ett objekt med enhetens id som nyckel. En lista med alla mätvärden hade bara vuxit hela tiden.
+- En `useEffect` registrerar lyssnaren, startar anslutningen och tar bort lyssnaren med `off` när man lämnar sidan. State uppdateras med `setLatestValue(prev => …)`, eftersom effekten bara körs en gång och annars skulle se det tomma startvärdet.
 
-**Hub** – `Backend/Hubs/TelemetryHub.cs`
-- En egen, tom hub för mätvärden, separat från `BookingHub`. Klassen behövs som namn och adress (`MapHub<TelemetryHub>` och `IHubContext<TelemetryHub>`); all funktionalitet kommer från basklassen `Hub`. Inga metoder behövs eftersom det bara är servern som skickar.
+**Felsökning**
+- **"Connected" men inga mätvärden:** Backend sa att anslutningen fungerade, men inget kom fram. Jag gick baklänges genom kedjan (Simulator → Ingest → Realtime.Hub → backend) och hittade att Ingest inte var igång. Ingest ansluter till hubben när den startar, så **Realtime.Hub måste startas före Ingest**.
+- **Fel hub:** Devices-sidan importerade först anslutningen från `signalr.ts`, alltså bokningarnas hub, eftersom båda filerna exporterade samma namn. Konsolen visade `/hubs/bookings`. Jag bytte import och gav exporterna egna namn.
 
-**DTO** – `Backend/Dto/MeasurementDto.cs`
-- Speglar `RealtimeMeasurement` i Realtime.Hub: `TenantSlug`, `DeviceId` (`Guid`), `Type`, `Value` (`double`, för decimaler) och `Time` (`DateTimeOffset`).
+Med loggar i `RealtimeListener` och i webbläsarens konsol kollade jag varje steg. Nu uppdateras alla tio enheter ungefär var tionde sekund.
 
-**Bakgrundstjänst** – `Backend/Services/RealtimeListener.cs`
-- Ärver `BackgroundService`, så att den startar automatiskt med appen och lever så länge appen kör, oberoende av om någon har sidan öppen.
-- I `ExecuteAsync`:
-  1. Läser hub-adressen och tenant-slugen från konfigurationen (tydligt fel om adressen saknas).
-  2. Bygger en `HubConnection` med `WithAutomaticReconnect()`.
-  3. Registrerar en hanterare för `measurementReceived` som skickar vidare varje mätvärde till alla klienter på `TelemetryHub` via `IHubContext`.
-  4. Startar anslutningen och anropar `JoinTenant` med slugen, eftersom Realtime.Hub bara skickar mätvärden till tenantens grupp. Ordningen spelar roll: anslutningen måste vara startad innan något kan anropas på servern.
-  5. Misslyckad anslutning fångas i `try/catch` och loggas som en varning, så att resten av backend fortsätter att fungera.
-
-**Registrering** – `Backend/Program.cs`
-- `AddHostedService<RealtimeListener>()` – inte `AddScoped`, eftersom ingen annan klass ber om lyssnaren; den måste startas automatiskt.
-- `app.MapHub<TelemetryHub>("/hubs/telemetry")` – Vite-proxyn vidarebefordrar redan allt under `/hubs` till backend.
-
-#### Frontend
-**Typ** – `Frontend/src/ts/dto/MeasurementDto.ts`
-- TypeScript-motsvarighet till backendens DTO. `deviceId` och `time` är `string`, `value` är `number`.
-
-**Anslutning** – `Frontend/src/ts/telemetrySignalr.ts`
-- En egen anslutning till `/hubs/telemetry`, byggd efter samma mönster som befintliga `signalr.ts`. Exporterna heter `telemetryConnection` och `startTelemetryConnection` för att inte krocka med bokningarnas `connection` och `startConnection`.
-
-**Sida** – `Frontend/src/views/DevicesPage.tsx`
-- Nytt state `latestValue` av typen `Record<string, { temperature?: number; co2?: number }>`: ett objekt där nyckeln är enhetens id och värdet är de senaste mätvärdena. En lista med alla mätvärden valdes bort eftersom den skulle växa med cirka 20 rader var tionde sekund.
-- En `useEffect` med tom beroendelista registrerar lyssnaren på `measurementReceived`, startar anslutningen och tar bort lyssnaren (`off`) när sidan lämnas, så att inga dubbla lyssnare uppstår.
-- Hanteraren uppdaterar state med en funktionell uppdatering (`setLatestValue(prev => …)`). Eftersom effekten bara körs en gång skulle `latestValue` annars alltid vara det ursprungliga tomma objektet. Objekten kopieras med spread i två nivåer och `m.type` (`"temperature"`/`"co2"`) används direkt som nyckel.
-- I listan slås varje enhets värden upp med `latestValue[device.id]?.temperature` och `?.co2`. Optional chaining (`?.`) gör att inget kraschar innan första mätvärdet har kommit. Värdena avrundas med `toFixed`.
-
-#### Felsökning under arbetet
-- **Inga mätvärden trots "Connected":** Backend loggade att anslutningen lyckades, men inga mätvärden kom fram. Kedjan felsöktes baklänges led för led (Simulator → Ingest → Realtime.Hub → backend) och visade att Ingest.Gateway inte var startat. Ingest ansluter till Realtime.Hub vid uppstart, så **Realtime.Hub måste startas före Ingest**.
-- **Fel hub i frontend:** Devices-sidan importerade först anslutningen från `signalr.ts` (bokningarna) i stället för `telemetrySignalr.ts`, eftersom båda exporterade samma namn. Webbläsarens konsol visade anslutning till `/hubs/bookings`. Löstes genom att importera från rätt fil och ge exporterna unika namn.
-
-**Verifiering:** Loggade mätvärden i `RealtimeListener` och i webbläsarens konsol för att bekräfta varje led. På Devices-sidan uppdateras temperatur och CO₂ för alla 10 enheter ungefär var tionde sekund.
-
-#### Kända begränsningar
-- `TelemetryHub` saknar ännu `[Authorize(Roles = "Admin")]`. Devices-sidan är skyddad i frontend, men hubben går att ansluta till direkt. Att skydda hubben kräver att JWT-token skickas med när SignalR-anslutningen öppnas.
-- Om anslutningen till Realtime.Hub bryts och återansluts automatiskt får den ett nytt anslutnings-id, och medlemskapet i tenant-gruppen försvinner. `JoinTenant` behöver då anropas igen (till exempel i `connection.Reconnected`).
+**Kända begränsningar**
+- `TelemetryHub` har ännu inte `[Authorize(Roles = "Admin")]`. Sidan är skyddad, men hubben går att ansluta till direkt. För att fixa det måste JWT-token skickas med i SignalR-anslutningen.
+- När anslutningen till Realtime.Hub återansluter försvinner medlemskapet i tenant-gruppen. `JoinTenant` borde anropas igen i `Reconnected`.
 
 ### 10. Koppla sensorer till resurser (InnoviaGruppProjekt)
-Varje sensor är kopplad till en resurs i plattformen, så att Devices-sidan visar till exempel *"Mötesrum A – 21,9 °C – 980 ppm"* i stället för bara ett serial-nummer.
+Jag ville att korten skulle visa till exempel *"Mötesrum A – 21,9 °C – 980 ppm"* och inte bara ett serial-nummer.
 
-**Designbeslut**
-- **Kopplingen sparas som data, inte i kod.** Sensorns identitet (vilken hårdvara) och dess placering (vilket rum) är två olika saker. Att döpa om sensorer efter rum eller hårdkoda `if`-satser hade krävt kodändringar varje gång en sensor flyttas eller byts ut.
-- **Kopplingen ligger i vår plattform.** Rummen är plattformens domän och finns redan som `Resource`. Därför fick `Resource` ett fält som pekar på sensorn, i stället för att använda `RoomId` i DeviceRegistry (som saknar rum).
-- **Serial i stället för GUID.** Rummet pekar på sensorns serial (`dev-101`), som är läsbar och stabil. Om IoT-databasen nollställs och sensorerna registreras om får de nya GUID:ar, men samma serial.
-- **Alla tio sensorer används:** 4 mötesrum, AI-servern (serverrum, där temperaturövervakning är extra relevant) och 5 skrivbord som representerar zoner i kontorslandskapet.
+Kopplingen ligger som data i vår plattform och inte i koden. Rummen finns redan som `Resource`, så jag gav `Resource` ett fält som pekar på sensorn. Då behövs ingen kodändring om en sensor flyttas. Jag använde serial och inte GUID, eftersom serial är läsbart och inte ändras om IoT-databasen nollställs och enheterna registreras om.
 
 | Resurs | Sensor |
 |---|---|
@@ -247,41 +182,25 @@ Varje sensor är kopplad till en resurs i plattformen, så att Devices-sidan vis
 | AI-server Alpha (id 9) | `dev-105` |
 | Desk #1, #4, #7, #10, #13 (zon 1–5) | `dev-106` – `dev-110` |
 
-#### Backend
-**Modell** – `Backend/Models/Resource.cs`
-- Ny property `public string? SensorSerial { get; set; }`. Nullbar, eftersom alla resurser inte har en sensor (till exempel VR-headsets).
+**Backend**
+- `Resource` fick `public string? SensorSerial { get; set; }`. Den är nullbar eftersom alla resurser inte har en sensor.
+- Migrationen `AddSensorSerialToResource` lägger till kolumnen. Den körs automatiskt vid start via `db.Database.Migrate()`.
+- I `DbSeeder.cs` satte jag `SensorSerial` på de tio resurserna. Seedern körs bara om tabellen är tom, så jag fick nollställa plattformens databas en gång (`docker compose down -v`).
+- `ResourceDto` fick också `SensorSerial`, och jag mappar det i `GetAllResources()`. Annars hade fältet aldrig lämnat backend, eftersom DTO:n styr vilka fält som skickas.
 
-**Migrering** – `Backend/Migrations/20261014120427_AddSensorSerialToResource.cs`
-- Skapad med `dotnet ef migrations add AddSensorSerialToResource`. Lägger till kolumnen `SensorSerial` (`nullable: true`) i tabellen `Resources`. Migreringen tillämpas automatiskt vid uppstart via `db.Database.Migrate()`.
+**Frontend**
+- `ResourceDTO.ts` fick `sensorSerial: string | null`.
+- `DevicesPage.tsx` hämtar både enheter och resurser. Rummets namn hittas med `device.serial` ↔ `resource.sensorSerial` (annars "Ej placerad"), och värdena med `device.id` ↔ `latestValue`.
+- `SensorCard.tsx` är ett kort per sensor. Sidan bestämmer *vilken* data som visas och kortet *hur* (avrundning, enheter och `–` innan första värdet). Stilen följer plattformens `OverviewCard`.
 
-**Seed-data** – `Backend/Data/DbSeeder.cs`
-- `SensorSerial` sattes på de tio resurserna i `AddRange`. Seedern körs bara när tabellen är tom (`!db.Resources.Any()`), så plattformens databas nollställdes en gång (`docker compose down -v` i `Backend/DB`) för att seed-datan skulle läsas in. Seed-datan är bara ett startläge; efter det är databasen sanningen och kopplingen kan ändras utan kodändringar.
-
-**DTO och controller** – `Backend/Dto/ResourceDto.cs`, `Backend/Controllers/ResourceController.cs`
-- `ResourceDto` fick `SensorSerial`, och mappningen i `GetAllResources()` kopierar värdet. Utan det filtrerades fältet bort på vägen ut, eftersom DTO:n styr exakt vilka fält som lämnar backend.
-
-#### Frontend
-**Typ** – `Frontend/src/ts/dto/ResourceDTO.ts`
-- Ny property `sensorSerial: string | null`.
-
-**Sida** – `Frontend/src/views/DevicesPage.tsx`
-- Hämtar både enheter (`getDevices`) och resurser (`apiGetAllResources`) när sidan laddas.
-- Tre datakällor kombineras per kort:
-  - `device.serial` ↔ `resource.sensorSerial` → rummets namn, via `resources.find(r => r.sensorSerial === device.serial)?.name ?? "Ej placerad"`
-  - `device.id` ↔ `latestValue[...]` → senaste temperatur och CO₂ från SignalR
-
-**Komponent** – `Frontend/src/components/SensorCard.tsx` + `components/CSS/SensorCard.css`
-- Ett kort per sensor med rummets namn, temperatur, CO₂, serial och status. Kortet tar emot råa värden som props och sköter själv formateringen (`toFixed`, enheter och `–` innan första mätvärdet har kommit), så att sidan ansvarar för *vilken* data som visas och kortet för *hur*.
-- Stilen följer plattformens befintliga `OverviewCard`, och korten läggs i ett responsivt rutnät (`views/CSS/DevicesPage.css`).
-
-**Verifiering:** `GET /api/Resource` returnerar `sensorSerial` för de tio resurserna och `null` för övriga. På Devices-sidan visas tio kort med rätt rumsnamn och värden som uppdateras i realtid. Värdena visas först när nästa mätomgång kommer in (upp till 10 sekunder), eftersom SignalR bara skickar nya värden.
+Nu visas tio kort med rätt rum och värden som uppdateras i realtid. Värdena dyker upp vid nästa mätomgång, alltså inom 10 sekunder.
 
 ---
 
 ## VG-krav
 
 ### 11. Rules.Engine – regler och larm (innovia-iot)
-Rules.Engine utvärderar regler mot de senaste mätvärdena, och när en regel slår till skickas ett larm i realtid till plattformen. Exempel: *"larma om temperaturen i AI-servern (`dev-105`) är över 22 °C"*.
+Rules.Engine kollar regler mot de senaste mätvärdena och skickar ett larm i realtid när en regel slår till, till exempel *"temperaturen i AI-servern (`dev-105`) är över 22 °C"*.
 
 **Dataflöde:**
 ```
@@ -295,103 +214,77 @@ Rules.Engine (5105) ── läser senaste mätvärdet ──► Ingest-databasen
                             vår backend: RealtimeListener → TelemetryHub → DevicesPage
 ```
 
-#### Konfiguration och uppstart
-**Fil:** `src/Rules.Engine/appsettings.json` (ny)
-- `ConnectionStrings:RulesDb` (egen databas `innovia_rules` för regler och larm) och `ConnectionStrings:IngestDb` (läsåtkomst till Ingest-databasens mätvärden).
-- `Realtime:HubUrl` och `DeviceRegistry:BaseUrl`.
-- Kestrel lyssnar på `http://localhost:5105`.
+**Konfiguration**
+- Jag skapade `appsettings.json` med connection strings till `innovia_rules` (regler och larm) och Ingest-databasen (för att läsa mätvärden), plus adresser till Realtime.Hub och DeviceRegistry. Tjänsten kör på port 5105.
+- Jag la till Swagger för att kunna skapa och testa regler, och en namngiven HttpClient (`"DeviceRegistry"`).
 
-**Fil:** `src/Rules.Engine/Program.cs` + `Rules.Engine.csproj`
-- Swagger lades till (`Swashbuckle.AspNetCore`) för att kunna skapa och testa regler.
-- En namngiven HttpClient (`"DeviceRegistry"`) registreras med `BaseAddress` från konfigurationen. Saknas värdet kastas ett tydligt fel, på samma sätt som i plattformens backend.
-- SignalR-anslutningen till Realtime.Hub registreras som singleton och startas en gång vid uppstart.
+**Datamodell**
+- `RuleRow` fick `Operator` (`">"`/`"<"`), `Threshold` och `Enabled`. Operatorn är en sträng så att regeln går att läsa både i databasen och i API:et.
+- `AlertRow` sparar varje larm med regel, tenant, enhet, tid, värde och ett meddelande som `temperature 22.5 > 22`.
+- `CreateRuleRequest` är en egen DTO för `POST /rules`. Servern sätter själv `Id`, `CreatedAt` och `Enabled`, så att det inte blir som i DeviceRegistry där klientens id hamnar i databasen.
+- Databasen skapas med `EnsureCreated()`, som inte lägger till nya kolumner. När jag ändrade modellen fick jag därför ta bort `innovia_rules` och låta den skapas om.
 
-#### Datamodell
-- **`RuleRow`** fick `Operator` (`string`, t.ex. `">"`/`"<"`), `Threshold` (`double`) och `Enabled` (`bool`, standard `true`). Operatorn är en sträng i stället för ett tal, så att regeln är läsbar både i databasen och i API:et.
-- **`AlertRow`** sparar varje larm: regel, tenant, enhet, tid, värde och ett läsbart meddelande (t.ex. `temperature 22.5 > 22`).
-- **`CreateRuleRequest`** är en separat DTO för `POST /rules`. Klienten skickar bara det som beskriver regeln, och servern sätter `Id` (`Guid.NewGuid()`), `CreatedAt` och `Enabled`. Det undviker problemet i DeviceRegistry där klientens id hamnar i databasen.
-- Databasen skapas med `EnsureCreated()`. Det lägger inte till nya kolumner i en befintlig databas, så efter ändringar i modellen togs `innovia_rules` bort (`DROP DATABASE`) och skapades om. Migrations hade varit bättre i produktion.
+**Endpoints:** `POST /rules` (svarar `201 Created`) och `GET /rules`.
 
-#### Endpoints
-- `POST /rules` – skapar en regel och svarar `201 Created` med regeln.
-- `GET /rules` – listar alla regler.
+**Workern (`RulesWorker`)**
+En `BackgroundService` som går ett varv var tionde sekund:
+1. Skapar ett nytt scope varje varv. Workern lever hela tiden (singleton), medan `DbContext` är scoped, så den behöver nya DbContexts varje gång.
+2. Hämtar alla aktiva regler.
+3. Hämtar senaste mätvärdet för regelns enhet och typ. Finns inget hoppar den över regeln.
+4. Jämför med en `switch` på operatorn. En okänd operator ger `false`, så en felaktig regel larmar aldrig.
+5. **Cooldown:** Om senaste larmet för regeln är yngre än en minut hoppar den över. Utan det hade det kommit ett larm var tionde sekund så länge temperaturen låg över 22. Cooldownen kollas före HTTP-anropet, så att DeviceRegistry inte anropas i onödan.
+6. Hämtar tenantens slug från DeviceRegistry (`GET /api/tenants/{rule.TenantId}`).
+7. Skickar ett `RealTimeAlert` till Realtime.Hub med `InvokeAsync("PublishAlert", …)`.
+8. Sparar larmet som en `AlertRow`, så att det finns kvar efter omstart och kan användas till cooldownen.
+9. Fel fångas och loggas, och nästa varv körs som vanligt.
 
-#### Bakgrundsworkern (`RulesWorker`)
-Ärver `BackgroundService` och kör en loop var tionde sekund:
-1. **Scope per varv:** Workern är en singleton, men `DbContext` är scoped. Därför tas `IServiceScopeFactory` in, och ett nytt scope skapas varje varv för att få färska `RulesDbContext` och `IngestReadDbContext`.
-2. **Hämtar aktiva regler** (`Where(r => r.Enabled)`).
-3. **Senaste mätvärdet** för regelns enhet och typ: `Where` → `OrderByDescending(m => m.Time)` → `FirstOrDefaultAsync`. Finns inget mätvärde hoppas regeln över.
-4. **Jämförelse** med ett `switch`-uttryck på operatorn (`">"`, `"<"`). Okända operatorer ger `false`, så att en felaktig regel aldrig larmar.
-5. **Cooldown (antispam):** Det senaste larmet för regeln hämtas. Om det är mindre än 1 minut gammalt hoppas regeln över. Utan detta skulle ett larm skickas var tionde sekund så länge värdet ligger över tröskeln. Null-kontrollen står först i villkoret (`lastAlert != null && …`), så att första larmet för en regel inte kraschar (short-circuit). Cooldownen kontrolleras före HTTP-anropet, så att DeviceRegistry inte anropas i onödan.
-6. **Tenant-slug:** Realtime.Hub grupperar klienter på tenantens *slug*, men regler och mätvärden känner bara till tenantens *GUID*. Workern frågar därför DeviceRegistry (`GET /api/tenants/{rule.TenantId}`) när en regel slår till.
-7. **Realtid:** Ett `RealTimeAlert` byggs från regeln, mätvärdet och slugen och skickas med `_hub.InvokeAsync("PublishAlert", alert)`.
-8. **Historik:** Larmet sparas som en `AlertRow`, så att det finns kvar efter omstart och kan användas för cooldownen.
-9. Fel i ett varv fångas och loggas, så att workern fortsätter med nästa varv.
-
-**Designbeslut – hur slugen hämtas:** Tre alternativ övervägdes:
-- **A)** slugen i konfigurationen – enkelt, men fungerar bara för en tenant
-- **B)** slå upp den i DeviceRegistry – en källa till sanning
-- **C)** spara slugen i regeln – dubblerad data som kan bli inaktuell
-
-B valdes, eftersom DeviceRegistry redan äger tenant-informationen och lösningen fungerar för flera tenants.
+**Slugen:** Realtime.Hub skickar till grupper som bygger på tenantens *slug*, men regler och mätvärden har bara tenantens *GUID*. Jag kunde ha lagt slugen i konfigurationen, men då hade det bara fungerat för en tenant. Att spara den i regeln hade betytt dubbel data. Jag valde att fråga DeviceRegistry, eftersom det är där tenants hör hemma.
 
 ### 12. Ny endpoint i DeviceRegistry (innovia-iot)
 **Fil:** `src/DeviceRegistry.Api/Program.cs`
-- `GET /api/tenants/{tenantId:guid}` – hämtar en tenant via id och svarar `404` om den inte finns. Tidigare gick det bara att slå upp tenants via slug. Route-constrainten `:guid` gör att den inte krockar med `by-slug/{slug}`.
 
-### 13. Realtime.Hub – servermetod för larm (innovia-iot)
+För att kunna hämta slugen behövde jag `GET /api/tenants/{tenantId:guid}`, som svarar `404` om tenanten inte finns. Innan gick det bara att söka via slug. `:guid` gör att den inte krockar med `by-slug/{slug}`.
+
+### 13. Realtime.Hub – metod för larm (innovia-iot)
 **Fil:** `src/Realtime.Hub/Program.cs`
-- Ny metod `PublishAlert(RealTimeAlert m)` i `TelemetryHub` som skickar eventet `alertRaised` till gruppen `tenant:{m.TenantSlug}`. Hubben hade tidigare bara stöd för mätvärden.
-- Ny klass `RealTimeAlert` (`RuleId`, `DeviceId`, `TenantSlug`, `Type`, `Value`, `Time`, `Operator`, `Threshold`). Samma klass finns i Rules.Engine, eftersom tjänsterna är separata projekt.
-- Larmet skickas bara till tenantens grupp, så att en tenant aldrig får en annan tenants larm.
+
+Hubben kunde bara skicka mätvärden. Jag la till `PublishAlert(RealTimeAlert m)`, som skickar `alertRaised` till gruppen `tenant:{m.TenantSlug}`, så att en tenant bara får sina egna larm. Klassen `RealTimeAlert` finns både här och i Rules.Engine, eftersom de är separata projekt.
 
 ### 14. Ta emot och visa larm i plattformen (InnoviaGruppProjekt)
 
-#### Backend
-**DTO** – `Backend/Dto/AlertDto.cs`
-- Speglar `RealTimeAlert` fält för fält.
+**Backend**
+- `AlertDto` matchar `RealTimeAlert`.
+- I `RealtimeListener` la jag till `On<AlertDto>("alertRaised", …)`, som loggar larmet och skickar det vidare till frontend. Backend är redan med i tenantens grupp, så inget mer behövdes. Lyssnaren registreras före `StartAsync`, så att inget larm hinner komma innan den finns.
 
-**Bakgrundstjänst** – `Backend/Services/RealtimeListener.cs`
-- Ny hanterare `On<AlertDto>("alertRaised", …)` som loggar larmet och skickar det vidare till frontend via `IHubContext<TelemetryHub>`. Backend är redan med i tenantens grupp genom `JoinTenant`, så inget mer behövdes för att ta emot larmen.
-- Hanteraren registreras **före** `StartAsync`, så att inga event hinner komma innan lyssnaren finns.
+**Frontend**
+- `Alertdto.ts` är i camelCase, eftersom SignalR skickar JSON så.
+- I `DevicesPage.tsx` finns ett state `alerts` med enhetens id som nyckel, så att ett nytt larm ersätter det gamla för samma enhet. `handleAlert` registreras i samma `useEffect` som mätvärdena. `handleDismiss` kvitterar genom att ta bort enhetens larm ur en kopia av state.
+- `SensorCard` fick `alert` och `onDismiss`. Vid larm får kortet en pulserande röd ram och en banner, till exempel *"⚠ Larm: Temperatur 22.5 > 22 · 14:16"*, med knappen **Kvittera**. Ligger värdet fortfarande över gränsen kommer ett nytt larm efter cooldownen, och det är meningen.
 
-#### Frontend
-**Typ** – `Frontend/src/ts/dto/Alertdto.ts`
-- `AlertDto` i camelCase (`ruleId`, `deviceId`, …), eftersom SignalR serialiserar JSON i camelCase. GUID och tid är `string`, värde och tröskel är `number`.
+**Felsökning**
+- **Kolumner som saknades:** Rules.Engine kraschade efter att jag ändrat `RuleRow`, eftersom `EnsureCreated` inte uppdaterar en befintlig databas. Jag tog bort `innovia_rules` och lät den skapas om.
+- **Dubbel start:** Jag hade lagt till ett eget `StartAsync` i workern och fick felet *"The HubConnection cannot be started if it is not in the Disconnected state"*. Mallen startade redan anslutningen, så jag tog bort mitt anrop.
+- **Lyssnaren försvann direkt:** I frontend låg `off("alertRaised")` utanför cleanup-funktionen, så lyssnaren togs bort direkt efter att den lagts till.
 
-**Sida** – `Frontend/src/views/DevicesPage.tsx`
-- Nytt state `alerts` av typen `Record<string, AlertDto>`, med enhetens id som nyckel. Ett nytt larm för samma enhet *ersätter* det gamla, så att varje kort visar sitt senaste larm.
-- `handleAlert` registreras på `alertRaised` i samma `useEffect` som mätvärdena, och tas bort med `off` i cleanup. Anslutningen startas bara en gång.
-- `handleDismiss(deviceId)` kvitterar ett larm: den kopierar state, tar bort nyckeln med `delete` och returnerar kopian. En kopia krävs, eftersom React bara ritar om när den får ett nytt objekt.
-
-**Komponent** – `Frontend/src/components/SensorCard.tsx` + `components/CSS/SensorCard.css`
-- Nya props: `alert?` och `onDismiss?`. När ett larm finns får kortet en pulserande röd ram och en banner, till exempel *"⚠ Larm: Temperatur 22.5 > 22 · 14:16"*, med knappen **Kvittera**.
-- Kvitteras ett larm medan värdet fortfarande ligger över tröskeln, kommer ett nytt larm efter cooldownen. Det är avsiktligt, eftersom larmet fortfarande är aktivt.
-
-#### Felsökning under arbetet
-- **`EnsureCreated` och nya kolumner:** Rules.Engine kraschade på kolumner som saknades efter att `RuleRow` ändrats. Löstes genom att ta bort `innovia_rules` och låta den skapas om.
-- **Dubbel start av HubConnection:** Ett extra `StartAsync` i workern gav felet *"The HubConnection cannot be started if it is not in the Disconnected state"*. Mallen startar redan anslutningen vid uppstart, så det extra anropet togs bort.
-- **Lyssnare som togs bort direkt:** I frontend låg `off("alertRaised")` först utanför cleanup-funktionen, så lyssnaren togs bort direkt efter att den registrerats.
-
-**Verifiering:** En regel skapades via Swagger (`POST /rules`): `dev-105` (AI-server Alpha), `temperature > 22`. Simulatorn skickar temperaturer mellan 21,5 och 22,5, så regeln slår till regelbundet. Kedjan verifierades led för led:
+**Verifiering:** Jag skapade en regel i Swagger: `dev-105` (AI-server Alpha), `temperature > 22`. Simulatorn skickar 21,5–22,5 °C, så den slår till ofta. Jag kollade hela kedjan:
 1. Rules.Engine loggar *"Regel … slog till: temperature = 22.49 > 22 innovia"*.
-2. Larmet finns i tabellen `Alerts` i `innovia_rules`, med högst ett larm per minut.
+2. Larmet finns i tabellen `Alerts`, högst ett per minut.
 3. Backend loggar *"Alarm 95090880-…: temperature = 22.46"*.
-4. AI-server Alpha-kortet på Devices-sidan blir rött och kan kvitteras.
+4. Kortet för AI-server Alpha blir rött och går att kvittera.
 
-#### Kända begränsningar
-- Larmen i frontend ligger bara i minnet (React-state) och försvinner när sidan laddas om. Kvittering sparas inte i backend.
-- `GET /alerts` är inte implementerad. Larmen sparas, men historiken visas inte i plattformen.
-- Regler med `DeviceId = null` (gäller alla enheter) stöds inte av utvärderingen än.
-- Tenant-slugen hämtas från DeviceRegistry varje gång en regel slår till. En cache med tenant-id som nyckel skulle minska antalet anrop.
+**Kända begränsningar**
+- Larmen ligger bara i React-state och försvinner när sidan laddas om. Kvittering sparas inte.
+- `GET /alerts` är inte gjord, så larmhistoriken syns inte i plattformen.
+- Regler med `DeviceId = null` (alla enheter) stöds inte än.
+- Slugen hämtas från DeviceRegistry varje gång en regel slår till. En cache hade minskat antalet anrop.
 
 ---
 
 ## Fynd som inte åtgärdats (innovia-iot)
-- **DeviceRegistry.Api** tar emot `id` från klienten när tenants och devices skapas. Det gör att Swaggers exempel-GUID lätt hamnar i databasen och orsakar krockar på primärnyckeln. Servern borde generera id:t, till exempel genom en separat DTO utan `id`.
-- **Ingest.Gateway** svarar med `500` istället för `404`/`400` när tenant eller device inte hittas i DeviceRegistry.
-- **Portal.Adapter** tar emot `tenant` i alla endpoints men filtrerar aldrig på den. Den som känner till ett `deviceId` kan läsa dess data oavsett tenant.
-- **Portal.Adapter:** `GET /portal/{tenantId}/devices` och `/devices/by-serial/{serial}` finns i dokumentationen men är inte implementerade. `rooms/{roomId}/latest` returnerar hårdkodade värden istället för att läsa databasen.
-- **Portal.Adapter:** `series` kräver `type`, `from` och `to`, trots att dokumentationen anger dem som valfria.
-- **Rules.Engine** använder `EnsureCreated()`, som inte uppdaterar schemat när modellen ändras. Migrations borde användas.
-- **Realtime.Hub** har ingen autentisering. Vem som helst kan ansluta, gå med i valfri tenants grupp med `JoinTenant` och anropa `PublishAlert`.
+- **DeviceRegistry.Api** tar emot `id` från klienten när tenants och devices skapas. Swaggers exempel-GUID hamnar då lätt i databasen och ger krockar. Servern borde skapa id:t själv.
+- **Ingest.Gateway** svarar `500` i stället för `404`/`400` när tenant eller device inte finns.
+- **Portal.Adapter** tar emot `tenant` men filtrerar aldrig på den, så den som vet ett `deviceId` kan läsa dess data oavsett tenant.
+- **Portal.Adapter:** `GET /portal/{tenantId}/devices` och `/devices/by-serial/{serial}` finns i dokumentationen men inte i koden, och `rooms/{roomId}/latest` returnerar hårdkodade värden.
+- **Portal.Adapter:** `series` kräver `type`, `from` och `to`, fast dokumentationen säger att de är valfria.
+- **Rules.Engine** använder `EnsureCreated()` i stället för migrations.
+- **Realtime.Hub** har ingen inloggning. Vem som helst kan ansluta, gå med i valfri tenants grupp och anropa `PublishAlert`.

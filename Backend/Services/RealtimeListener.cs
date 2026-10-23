@@ -16,27 +16,22 @@ public class RealtimeListener : BackgroundService
     public RealtimeListener(IConfiguration configuration, IHubContext<TelemetryHub> hubContext, ILogger<RealtimeListener> logger)
     {
         _configuration = configuration;
-        _hubContext = hubContext; // min egna telemetryhub som skickar ut till webbläsaren
+        _hubContext = hubContext;
         _logger = logger;
     }
 
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        // hämtar config från appsettings
         var realTime = _configuration["IoT:RealTimeHubUrl"] ?? throw new InvalidOperationException("IoT:RealTimeHubUrl saknas ");
         var slug = _configuration["IoT:TenantSlug"];
-        //nygger hubben
-        var connection = new HubConnectionBuilder() // connection, klient mot realtimehub
+        var connection = new HubConnectionBuilder()
         .WithUrl(realTime)
         .WithAutomaticReconnect()
         .Build();
-
         connection.On<MeasurementDto>("measurementReceived", async m =>
         {
             _logger.LogInformation("Mätvärde från {DeviceId}: {Type} = {Value}", m.DeviceId, m.Type, m.Value);
-            // Skickar mätvärdet vidare till alla webbläsare som är anslutna till min TelemetryHub.
-            // "measurementReceived" är eventets namn – frontend lyssnar på det i DevicesPage (telemetryConnection.on).
             await _hubContext.Clients.All.SendAsync("measurementReceived", m);
         });
         connection.On<AlertDto>("alertRaised", async m =>

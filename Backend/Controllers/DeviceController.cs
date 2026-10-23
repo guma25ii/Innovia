@@ -9,8 +9,6 @@ namespace Backend.Controllers;
 [Authorize]
 [Route("api/[controller]")]
 
-
-// får ett deviceService objekt via dependency injection och är en primary constructor
 public class DeviceController(DeviceService deviceService) : ControllerBase
 {
     private readonly DeviceService _deviceService = deviceService;

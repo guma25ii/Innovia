@@ -18,9 +18,10 @@ public class DeviceService
     {
         var slug = _configuration["IoT:TenantSlug"];
         var http = _httpClientFactory.CreateClient("IoT");
-        var tenant = await http.GetFromJsonAsync<TenantDto>($"/api/tenants/by-slug/{slug}");
+        var tenant = await http.GetFromJsonAsync<TenantDto>($"/api/tenants/by-slug/{slug}")
+            ?? throw new InvalidOperationException($"Tenant '{slug}' hittades inte i DeviceRegistry");
         var devices = await http.GetFromJsonAsync<List<DeviceDto>>($"/api/tenants/{tenant.Id}/devices");
-        return devices;
+        return devices ?? [];
 
     }
 

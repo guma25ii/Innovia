@@ -1,5 +1,6 @@
 using Backend.Models;
 using Backend.Dto;
+using Backend.Services;
 public class BookingService(BookingRepository repo)
 {
   private readonly BookingRepository _repo = repo;
@@ -14,13 +15,16 @@ public class BookingService(BookingRepository repo)
   {
 
     List<TimeOnly> freeslots = new List<TimeOnly>();
+    var now = SwedishTime.Now;
+    var today = DateOnly.FromDateTime(now);
+    var timeNow = TimeOnly.FromDateTime(now);
     for(int hour = OpenHour; hour < ClosingHour; hour++)
     {
       var startTime = new TimeOnly(hour, 0);
       var endTime = startTime.AddHours(1);
-    if (date < DateOnly.FromDateTime(DateTime.UtcNow) ||
-        (date == DateOnly.FromDateTime(DateTime.UtcNow) &&
-        startTime < TimeOnly.FromDateTime(DateTime.UtcNow)))
+    if (date < today ||
+        (date == today &&
+        startTime < timeNow))
 
       {
         continue;
@@ -74,9 +78,10 @@ public class BookingService(BookingRepository repo)
         if (booking.EndTime <= booking.StartTime)
       return "Starttime have to be before endtime";
 
-    if (booking.Date < DateOnly.FromDateTime(DateTime.UtcNow) ||
-        (booking.Date == DateOnly.FromDateTime(DateTime.UtcNow) &&
-        booking.StartTime < TimeOnly.FromDateTime(DateTime.UtcNow)))
+    var now = SwedishTime.Now;
+    if (booking.Date < DateOnly.FromDateTime(now) ||
+        (booking.Date == DateOnly.FromDateTime(now) &&
+        booking.StartTime < TimeOnly.FromDateTime(now)))
       return "Can not book already passed time";
 
     var hasConflict = await _repo.HasConflictingBooking(

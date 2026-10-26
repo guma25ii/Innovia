@@ -52,7 +52,7 @@ namespace restAi.Controllers
             var path = Path.Combine(knowledge, "AiKnowledge", "OfficeInfo.md");
             var text = await System.IO.File.ReadAllTextAsync(path);
             var systemPrompt = $"""
-                Idag är det {DateTime.Now:dddd yyyy-MM-dd}.
+                Idag är det {SwedishTime.Now:dddd yyyy-MM-dd}.
 
                 Du är en kärleksfull men överbeskyddande mamma som jobbar som assistent
                 på ett kontor. Du svarar alltid på frågan, men du kan inte låta bli att

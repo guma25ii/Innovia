@@ -243,7 +243,6 @@ namespace restAi.Controllers
                 //responses är open ais endpoint och dit skickas content som läggs i variabelns och därigenom kollas sedan statuskoden
                 var response = await http.PostAsync("responses", content);
                 var raw = await response.Content.ReadAsStringAsync();
-                System.Console.WriteLine("raw" + raw);
                 if (!response.IsSuccessStatusCode)
                 {
                     System.Console.WriteLine("något fel med openAi api förfrågan");
@@ -305,17 +304,21 @@ namespace restAi.Controllers
                             var argsDoc = JsonDocument.Parse(argumentsJson);
                             var args = argsDoc.RootElement;
                             var resourceId = args.GetProperty("resource_id").GetInt32();
-                            var resourceName = args.GetProperty("resource_name").GetString();
+                            var resourceName = args.GetProperty("resource_name").GetString()?.Trim();
                             var dateText = args.GetProperty("date").GetString();
                             var startTime = args.GetProperty("start_time").GetString();
                             var endTime = args.GetProperty("end_time").GetString();
                             if(DateOnly.TryParse(dateText, out var date) && TimeOnly.TryParse(startTime, out var start) && TimeOnly.TryParse(endTime, out var end))
                             {
-                                // getbyId returnerar null om det är fel id
-                                var resource = await  _resourceRepository.GetById(resourceId);
+                                // Namnet står i bokningsförslaget och följer därför med till nästa anrop.
+                                // Id:t minns AI:n inte mellan anropen (bara chattens text skickas med), så det kan vara gissat.
+                                // Därför slås resursen upp på namnet i första hand, och id:t används bara som reserv.
+                                var allResources = await _resourceRepository.ListResources();
+                                var resource = allResources.FirstOrDefault(r => string.Equals(r.Name, resourceName, StringComparison.OrdinalIgnoreCase))
+                                    ?? allResources.FirstOrDefault(r => r.Id == resourceId);
                                 if(resource == null)
                                 {
-                                    toolOutput = "resursen finns inte";
+                                    toolOutput = "Hittade ingen resurs med det namnet. Hämta exakta namn med get_resources och försök igen";
                                 }
                                 else
                                 {
@@ -331,7 +334,7 @@ namespace restAi.Controllers
                                     var booking = new Booking
                                     {
                                     UserId = currentUserId!,
-                                    ResourceId = resourceId,
+                                    ResourceId = resource.Id,
                                     Date = date,
                                     StartTime = start,
                                     EndTime = end

@@ -36,7 +36,8 @@ public class ResourceController(ResourceRepository repo) : ControllerBase
     [HttpGet("availability")]
     public async Task<IActionResult> GetAvailability()
     {
-        var now = DateTime.Now;
+        var timeZone = TimeZoneInfo.FindSystemTimeZoneById("Europe/Stockholm");
+        var now = TimeZoneInfo.ConvertTime(DateTime.UtcNow, timeZone);
         var summary = await _repo.GetAvailabilitySummary(
             DateOnly.FromDateTime(now), TimeOnly.FromDateTime(now));
         return Ok(summary);

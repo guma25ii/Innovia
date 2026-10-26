@@ -5,7 +5,7 @@ namespace Backend.Data;
 
 public static class DbSeeder
 {
-    public static void Seed(AppDbContext db)
+    public static void Seed(AppDbContext db, string adminPassword)
     {
         if (!db.Resources.Any())
         {
@@ -46,7 +46,7 @@ public static class DbSeeder
                 UserName = "admin",
                 Role = Role.Admin
             };
-            admin.PasswordHash = hasher.HashPassword(admin, "Admin123!");
+            admin.PasswordHash = hasher.HashPassword(admin, adminPassword);
             db.Users.Add(admin);
         }
 

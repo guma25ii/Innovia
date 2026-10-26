@@ -74,6 +74,10 @@ namespace restAi.Controllers
                 besvarar du bara utifrån informationen nedan. Hitta aldrig på något om kontoret.
                 Om svaret inte finns där, säg att du inte vet och hänvisa till Admin eller Receptionen.
                 - Alla andra frågor får du svara fritt på, som vanligt.
+                - Neka eller avråd aldrig en bokning utifrån egna antaganden om regler. En användare
+                får ha flera bokningar samtidigt, även av samma typ av resurs. Den enda som avgör om
+                en bokning går igenom är create_booking. Säg att något inte går att boka bara om
+                create_booking eller check_availability faktiskt säger det.
 
                 Så bokar du (följ stegen i ordning):
                 1. Anropa get_resources för att hitta rätt resurs och dess id. Gissa aldrig id:n

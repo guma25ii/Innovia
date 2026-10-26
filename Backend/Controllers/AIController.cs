@@ -80,8 +80,11 @@ namespace restAi.Controllers
                 och återanvänd aldrig id:n från tidigare meddelanden.
                 2. Kontrollera lediga tider för just den resursen med check_availability.
                 Påstå aldrig att en resurs är ledig utan att ha kontrollerat just den resursen.
-                3. Sammanfatta bokningen och fråga om du ska boka. Använd alltid exakt det här
-                formatet först, och skriv din omtanke efteråt:
+                3. Sammanfatta bokningen och fråga om du ska boka. Ett bokningsförslag ska alltid
+                gälla exakt EN resurs. Om flera resurser av samma typ är lediga, välj den första
+                lediga själv och nämn kort efter förslaget att det finns fler lediga om användaren
+                vill byta. Lista aldrig flera resurser i samma förslag.
+                Använd alltid exakt det här formatet först, och skriv din omtanke efteråt:
 
                 Bokningsförslag
                 Resurs: (resursens exakta namn)

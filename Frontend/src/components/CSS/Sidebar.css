@@ -64,3 +64,56 @@ li{
   text-decoration: none;
   display: inline-block;
 }
+
+/* Mobil: sidomenyn blir en topprad */
+@media (max-width: 768px) {
+  .sidebar{
+    height: auto;
+    width: 100%;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    box-sizing: border-box;
+    border-right: none;
+    border-bottom: 2px solid rgb(192, 188, 188);
+  }
+  .sidebarLogo{
+    height: 32px;
+    width: auto;
+    max-width: 50%;
+    margin-bottom: 0;
+  }
+  .sidebar nav{
+    order: 3;
+    flex-basis: 100%;
+    overflow-x: auto;
+  }
+  .sidebar ul{
+    flex-direction: row;
+    align-items: center;
+    gap: 4px;
+    padding: 0;
+    margin: 0;
+  }
+  .sidebar li{
+    padding: 0;
+    white-space: nowrap;
+  }
+  .sidebar .sidebarLink{
+    display: block;
+    padding: 6px 10px;
+    border-radius: 8px;
+  }
+  .logoutContainer{
+    margin: 0 0 0 auto;
+  }
+  .logoutBtn{
+    padding: 6px 12px;
+    font-size: 14px;
+  }
+  .sidebarUser{
+    display: none;
+  }
+}

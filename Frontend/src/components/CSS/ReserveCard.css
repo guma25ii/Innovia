@@ -66,3 +66,15 @@ label{
   color: #dc2626;
   margin: 0;
 }
+
+/* Mobil */
+@media (max-width: 768px) {
+  .reserveCard{
+    padding: 0;
+  }
+  .toast{
+    top: 12px;
+    left: 12px;
+    right: 12px;
+  }
+}

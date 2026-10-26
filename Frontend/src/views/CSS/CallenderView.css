@@ -28,3 +28,16 @@
 .sx__today-button {
   display: none !important;
 }
+
+/* Mobil */
+@media (max-width: 768px) {
+  .sx-react-calendar-wrapper {
+    min-height: 560px;
+    height: 70vh;
+    border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  }
+  .sx-react-calendar-wrapper .sx-calendar {
+    border-radius: 12px;
+  }
+}

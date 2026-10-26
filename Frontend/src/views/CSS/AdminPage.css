@@ -110,3 +110,42 @@ td{
   color: #dc2626;
   margin: 0;
 }
+
+.toast:empty{
+  display: none;
+}
+
+/* Mobil */
+@media (max-width: 768px) {
+    .summaryContent{
+        gap: 16px;
+    }
+    .summaryHeader h2{
+        font-size: 20px;
+    }
+    .adminButton{
+        padding: 8px 12px;
+        font-size: 14px;
+        white-space: nowrap;
+    }
+    .filterStatus{
+        flex-direction: column;
+        align-items: stretch;
+        padding: 0;
+    }
+    .filterControl{
+        width: 100%;
+    }
+    /* Tabellen scrollar i sidled i stället för att trycka ut sidan */
+    .summaryContent table{
+        display: block;
+        overflow-x: auto;
+        white-space: nowrap;
+        flex-shrink: 0;
+    }
+    .toast{
+        top: 12px;
+        left: 12px;
+        right: 12px;
+    }
+}

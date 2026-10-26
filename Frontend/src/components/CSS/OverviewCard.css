@@ -27,3 +27,15 @@
     color: grey;
     font-size: small;
 }
+
+/* Mobil */
+@media (max-width: 768px) {
+    .overviewCard{
+        max-width: none;
+        padding: 16px;
+        border-radius: 16px;
+    }
+    .overviewCardTitle{
+        font-size: medium;
+    }
+}

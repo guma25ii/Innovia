@@ -2,7 +2,7 @@ import axios from "axios";
 import type { BookingDto, ChatReply } from "../dto/BookingDto";
 import type { CreateBookingDto } from "../dto/CreateBookingDto";
 import type { WeeklyTimeDto } from "../dto/WeeklyTimeDto";
-import type { Answer, Role } from "../../components/AIComponent";
+import type { Answer } from "../../components/AIComponent";
 
 export async function apiGetAllBookings(): Promise<BookingDto[]> {
     const token = localStorage.getItem("token");

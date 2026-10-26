@@ -26,3 +26,10 @@
     font-weight: 600;
     font-size: 13px;
 }
+
+/* Mobil */
+@media (max-width: 768px) {
+    .bookingCard{
+        gap: 8px;
+    }
+}

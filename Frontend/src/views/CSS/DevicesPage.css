@@ -17,3 +17,21 @@
   grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
   gap: 24px;
 }
+.iotErrorMessage {
+    padding: 1rem 1.25rem;
+    border: 1px solid #e0a800;
+    background: #fff8e1;
+    border-radius: 8px;
+    color: #6b5200;
+}
+
+/* Mobil */
+@media (max-width: 768px) {
+  .devicesContent{
+    gap: 16px;
+  }
+  .sensorContent{
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+}

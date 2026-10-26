@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import './Css/AIComponent.css'
+import './CSS/AIComponent.css'
 import { useRef } from 'react'
 import t800 from '../assets/T-800.jpg'
 import { apiChat } from '../ts/apiCalls/Booking'

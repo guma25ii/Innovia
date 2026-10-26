@@ -27,3 +27,24 @@ margin-top: 24px;
   padding-bottom: 12px;
   margin: 0;
 }
+
+/* Mobil */
+@media (max-width: 768px) {
+  .calendarContent{
+    flex-direction: column;
+    gap: 16px;
+    margin-top: 0;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+  }
+  .reserveContent{
+    order: -1;
+    width: 100%;
+    padding: 16px;
+  }
+  .calendarWrapper{
+    flex: none;
+    min-width: 0;
+  }
+}

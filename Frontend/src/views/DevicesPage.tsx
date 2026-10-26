@@ -15,11 +15,16 @@ export default function DevicesPage() {
     const [devices, setDevices] = useState<DeviceDto[]>([]);
     const [latestValue, setLatestValue] = useState<Record<string, { temperature?: number; co2?: number }>>({});
     const [resources, setResources] = useState<ResourceDto[]>([]);
-    const [alerts, setAlerts] = useState<Record<string, AlertDto>>({})
+    const [alerts, setAlerts] = useState<Record<string, AlertDto>>({});
+    const [iotError, setIotError] = useState<boolean>(false);
 
     useEffect(() => {
-        getDevices().then(setDevices).catch(console.error);
+        getDevices().then(setDevices).catch((err) => {
+            console.error(err);
+            setIotError(true);
+        });
         apiGetAllResources().then(setResources).catch(console.error);
+
     }, [])
 
 
@@ -32,8 +37,10 @@ export default function DevicesPage() {
         const handleMeasurement = (m: MeasurementDto) => setLatestValue(prev => ({ ...prev, [m.deviceId]: { ...prev[m.deviceId], [m.type]: m.value } }));
         telemetryConnection.on("measurementReceived", handleMeasurement)
         startTelemetryConnection()
-            .catch(console.error)
-
+            .catch((err) => {
+                console.error(err);
+                setIotError(true);
+            });
         return () => {
             telemetryConnection.off("measurementReceived", handleMeasurement)
             telemetryConnection.off("alertRaised", handleAlert)
@@ -51,20 +58,26 @@ export default function DevicesPage() {
     return (
         <div className="devicesContent">
             <h2>Sensors</h2>
-            <div className="sensorContent">
-                {devices.map((device) => (
-                    <SensorCard
-                        key={device.id}
-                        title={resources.find(r => r.sensorSerial === device.serial)?.name ?? "Ej placerad"}
-                        serial={device.serial}
-                        status={device.status}
-                        temperature={latestValue[device.id]?.temperature}
-                        co2={latestValue[device.id]?.co2}
-                        alert={alerts[device.id]}
-                        onDismiss={() => handleDismiss(device.id)}
-                    />
-                ))}
-            </div>
+            {iotError ? (
+                <div className="iotErrorMessage">
+                    Sensor service is currently unavailable. Please try again later.
+                </div>
+            ) : (
+                <div className="sensorContent">
+                    {devices.map((device) => (
+                        <SensorCard
+                            key={device.id}
+                            title={resources.find(r => r.sensorSerial === device.serial)?.name ?? "Ej placerad"}
+                            serial={device.serial}
+                            status={device.status}
+                            temperature={latestValue[device.id]?.temperature}
+                            co2={latestValue[device.id]?.co2}
+                            alert={alerts[device.id]}
+                            onDismiss={() => handleDismiss(device.id)}
+                        />
+                    ))}
+                </div>
+            )}
         </div>
     )
 }

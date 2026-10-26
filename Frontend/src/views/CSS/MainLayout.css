@@ -12,3 +12,14 @@
     min-height: 0;
     background-color: #f9fafb;
 }
+
+/* Mobil */
+@media (max-width: 768px) {
+    .dashboardMain{
+        flex-direction: column;
+    }
+    .mainContent{
+        padding: 16px;
+        gap: 16px;
+    }
+}

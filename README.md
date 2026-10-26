@@ -81,7 +81,7 @@ npm run dev
 
 ### Logga in
 
-Seed-datan skapar 24 resurser och ett administratörskonto: användarnamn `admin`. Lösenordet hämtas från konfigurationen `Seed:AdminPassword`. Lokalt är det `Admin123!` (från `appsettings.Development.json`). Vanliga användare registrerar sig själva via **Sign up** på inloggningssidan.
+Seed-datan skapar 24 resurser och ett administratörskonto: användarnamn `admin`. Lösenordet hämtas från konfigurationen `Seed:AdminPassword`. Lokalt är det `Admin123!`. Vanliga användare registrerar sig själva via **Sign up** på inloggningssidan.
 
 ## Mina vidareutvecklingar
 
@@ -89,7 +89,7 @@ Projektet startade som ett grupparbete. Det här har jag själv byggt eller vida
 
 **AI-assistent**
 - Chatt mot OpenAI Responses API med en egen personlighet och kontorsinformation från `AiKnowledge/OfficeInfo.md`.
-- Verktygsanrop (function calling) så att assistenten kan hämta resurser, kontrollera lediga tider, visa användarens bokningar och skapa bokningar.
+- Verktygsanrop så att assistenten kan hämta resurser, kontrollera lediga tider, visa användarens bokningar och skapa bokningar.
 - Bekräftelseflöde: assistenten föreslår en bokning och bokar först efter ett tydligt ja.
 - Samtalsminne begränsat till de senaste 20 meddelandena, och max 5 verktygsrundor per fråga.
 
@@ -100,7 +100,7 @@ Projektet startade som ett grupparbete. Det här har jag själv byggt eller vida
 - Felhantering när IoT-tjänsten är offline.
 
 **Färdigställande och driftsättning**
-- Driftsättning på DigitalOcean App Platform (se nedan).
+- Driftsättning på DigitalOcean App Platform.
 - Mobilanpassad layout för alla sidor.
 - All tidslogik räknas i svensk tid (`SwedishTime`), eftersom servern går på UTC.
 - Robustare bokning via AI: resursen slås upp på namn, så att bokningen går igenom även när AI:n inte minns resursens id mellan anropen.

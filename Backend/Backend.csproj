@@ -19,4 +19,9 @@
     <PackageReference Include="Swashbuckle.AspNetCore" Version="6.6.2" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="8.0.11" />
   </ItemGroup>
+
+  <!-- AI:ns kunskapsfil ska följa med vid publish (används av AIController) -->
+  <ItemGroup>
+    <Content Include="AiKnowledge\**" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

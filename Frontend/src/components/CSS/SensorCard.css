@@ -122,3 +122,17 @@
 .sensorAlertDismiss:hover{
     background-color: #b91c1c;
 }
+
+/* Mobil */
+@media (max-width: 768px) {
+    .sensorCard{
+        padding: 16px;
+        gap: 12px;
+    }
+    .sensorStatValue{
+        font-size: x-large;
+    }
+    .sensorAlertBanner{
+        flex-wrap: wrap;
+    }
+}

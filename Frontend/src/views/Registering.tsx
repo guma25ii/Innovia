@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { apiRegister } from "../ts/apiCalls/User.tsx";
 import "./CSS/LoginPage.css";
 import { Link } from "react-router-dom";
 import { useNavigate } from "react-router-dom";

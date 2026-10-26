@@ -4,10 +4,7 @@ import { useEffect, useState } from "react";
 import {
   createViewDay,
   createViewWeekAgenda,
-  createViewMonthAgenda,
-  createViewMonthGrid,
   createViewWeek,
-  viewMonthGrid,
   viewWeek,
 } from '@schedule-x/calendar'
 import type { CalendarEventExternal, DayBoundariesExternal } from "@schedule-x/calendar";
@@ -16,8 +13,8 @@ import '@schedule-x/theme-default/dist/index.css'
 import './CSS/CallenderView.css'
 import { createEventModalPlugin } from "@schedule-x/event-modal";
 import CancelBookingModal from "../components/CancelBookingModal";
-import { apiGetAllBookings, apiGetMyBookings } from "../ts/apiCalls/Booking";
-import { toZonedDateTime, toZonedDateTimeFromStrings } from "../ts/dateUtils";
+import { apiGetAllBookings } from "../ts/apiCalls/Booking";
+import { toZonedDateTimeFromStrings } from "../ts/dateUtils";
 import { useBookingEvents } from "../ts/useBookingEvents";
 import { useAuth } from "../ts/types/AuthContext";
 import type { BookingDto } from "../ts/dto/BookingDto";
@@ -74,6 +71,7 @@ export default function CalenderView({selectedResource, selectedDate, dayBoundar
 
     const calendar = useCalendarApp({
         isDark: false,
+        isResponsive: false,
 
         weekOptions: {
             nDays: 5

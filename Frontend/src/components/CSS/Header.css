@@ -18,3 +18,20 @@
   text-decoration: none;
   display: inline-block;
 }
+
+/* Mobil */
+@media (max-width: 768px) {
+  .header{
+    padding: 0 0 8px;
+    gap: 12px;
+  }
+  .header h1{
+    font-size: 1.25rem;
+    margin: 0;
+  }
+  .bookingBtn{
+    padding: 8px 12px;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+}

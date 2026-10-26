@@ -102,3 +102,11 @@ ul {
     border-radius: 50%;
     flex-shrink: 0;
 }
+
+/* Mobil */
+@media (max-width: 768px) {
+    .chatBox,
+    .inputContainer {
+        width: 100%;
+    }
+}

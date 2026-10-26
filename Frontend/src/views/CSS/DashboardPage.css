@@ -55,3 +55,25 @@
   flex-direction: column;
   gap: 10px;
 }
+
+/* Mobil */
+@media (max-width: 768px) {
+  .overviewCards{
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .contentRow{
+    flex-direction: column;
+    gap: 24px;
+  }
+  .bookingsColumn{
+    width: 100%;
+  }
+  .recourceCards{
+    gap: 12px;
+  }
+  .myBookings, .pastBookings, .aiContent{
+    padding: 16px;
+  }
+}

@@ -2,6 +2,8 @@
 
 Webbapplikation för att boka mötesrum, skrivbord, VR-headset och AI-server. Backend i ASP.NET Core, frontend i React/Vite.
 
+**Live-version:** https://innovia-wsdbv.ondigitalocean.app
+
 
 
 ## Funktioner
@@ -10,7 +12,7 @@ Webbapplikation för att boka mötesrum, skrivbord, VR-headset och AI-server. Ba
 - **Roller** – vanliga användare hanterar sina egna bokningar, administratörer ser och tar bort allas.
 - **Realtid** – nya bokningar och avbokningar skickas till klienterna via SignalR, utan omladdning.
 - **AI-assistent** – en chatt som svarar på frågor om kontoret och kan slå upp lediga tider och boka åt användaren.
-- **IoT-sensorer** – administratörer ser temperatur och CO₂ per rum i realtid, med larm när ett värde går över en regel.
+- **IoT-sensorer** – administratörer ser temperatur och CO₂ per rum i realtid, med larm när ett värde går över en regel. Om IoT-tjänsten inte är nåbar visar sensorsidan ett tydligt meddelande i stället för tomma kort.
 
 ## Teknik
 
@@ -65,7 +67,7 @@ dotnet run
 
 För AI-chatten krävs även en fil `Backend/.env` med raden `OPENAI_API_KEY=<din-nyckel>`. Resten av systemet fungerar utan den.
 
-Migrationer och seed-data körs automatiskt vid start i Development. Backend körs på `http://localhost:5109` och Swagger UI finns på `http://localhost:5109/swagger`.
+Migrationer och seed-data körs automatiskt vid start, i alla miljöer. Backend körs på `http://localhost:5109` och Swagger UI finns på `http://localhost:5109/swagger`.
 
 ### 3. Starta frontend
 
@@ -79,7 +81,49 @@ npm run dev
 
 ### Logga in
 
-Seed-datan skapar 24 resurser och ett administratörskonto för lokal utveckling: användarnamn `admin`, lösenord `Admin123!`. Vanliga användare registrerar sig själva via **Sign up** på inloggningssidan.
+Seed-datan skapar 24 resurser och ett administratörskonto: användarnamn `admin`. Lösenordet hämtas från konfigurationen `Seed:AdminPassword`. Lokalt är det `Admin123!` (från `appsettings.Development.json`). Vanliga användare registrerar sig själva via **Sign up** på inloggningssidan.
+
+## Mina vidareutvecklingar
+
+Projektet startade som ett grupparbete. Det här har jag själv byggt eller vidareutvecklat:
+
+**AI-assistent**
+- Chatt mot OpenAI Responses API med en egen personlighet och kontorsinformation från `AiKnowledge/OfficeInfo.md`.
+- Verktygsanrop (function calling) så att assistenten kan hämta resurser, kontrollera lediga tider, visa användarens bokningar och skapa bokningar.
+- Bekräftelseflöde: assistenten föreslår en bokning och bokar först efter ett tydligt ja.
+- Samtalsminne begränsat till de senaste 20 meddelandena, och max 5 verktygsrundor per fråga.
+
+**IoT-integration**
+- Koppling till Innovia IoT-tjänsten: enheter hämtas från DeviceRegistry och mätvärden tas emot via en SignalR-klient (`RealtimeListener`) som skickas vidare till frontend via `TelemetryHub`.
+- Sensorsida med ett kort per sensor, kopplat till rätt rum via `SensorSerial`.
+- Larm från Rules.Engine som färgar kortet rött och kan kvitteras.
+- Felhantering när IoT-tjänsten är offline.
+
+**Färdigställande och driftsättning**
+- Driftsättning på DigitalOcean App Platform (se nedan).
+- Mobilanpassad layout för alla sidor.
+- All tidslogik räknas i svensk tid (`SwedishTime`), eftersom servern går på UTC.
+- Robustare bokning via AI: resursen slås upp på namn, så att bokningen går igenom även när AI:n inte minns resursens id mellan anropen.
+
+## Driftsättning
+
+Applikationen körs på **DigitalOcean App Platform** som tre komponenter på samma domän:
+
+| Komponent | Typ | Detaljer |
+| --- | --- | --- |
+| Frontend | Static Site | `npm run build`, serverar `dist`, fallback till `index.html` för klientroutning |
+| Backend | Web Service | .NET-buildpack, port 8080, routes `/api` och `/hubs` |
+| Databas | PostgreSQL (dev database) | Kopplas in via App Platforms variabler |
+
+Eftersom frontend och backend delar domän behövs ingen CORS-konfiguration i produktion. Konfiguration och hemligheter sätts som miljövariabler i App Platform, där `__` motsvarar `:` i `appsettings.json`:
+
+- `ConnectionStrings__DefaultConnection`
+- `Jwt__Key` (krypterad)
+- `Seed__AdminPassword` (krypterad)
+- `OPENAI_API_KEY` (krypterad)
+- `ASPNETCORE_URLS=http://+:8080`
+
+Varje push till `master` byggs och driftsätts automatiskt.
 
 ## Felsökning
 

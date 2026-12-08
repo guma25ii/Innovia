@@ -1,11 +1,7 @@
- # Skola_innovia_gruppProjekt
+ # Innova gruppprojekt
 
 Bokningssystem för kontorsresurser — mötesrum, skrivbord, VR-headsets och AI-servrar. Backend i ASP.NET Core, frontend i React/Vite.
 
-## Produktion server
-
-[innovia.froden.nu
-](https://innovia.froden.nu/login)
 
 ## Förutsättningar
 
